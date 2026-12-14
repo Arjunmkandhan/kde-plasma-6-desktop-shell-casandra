@@ -1,0 +1,59 @@
+# Architecture and module ownership
+
+**Accepted for planning.** Casandra is a per-session companion. Rust owns state, policy, configuration, data adapters and action validation. Qt Quick owns UI, accessibility and frame scheduling. Minimal Qt/KF6 native code handles interfaces that require a Qt host. The [bridge ADR](adr/0001-bridge.md) leaves process placement conditional on measurement. Names below describe intended internal contracts, not existing binaries or public platform APIs.
+
+~~~mermaid
+flowchart TD
+  Views["Panels, settings and drawers"] --> Bridge["Typed Qt boundary"]
+  CLI["Local CLI"] --> Actions["Action registry"]
+  Keys["Owned shortcut handler"] --> Actions
+  Bridge --> Actions
+  Actions --> Core["Rust core and module registry"]
+  Core --> Config["Validated profiles"]
+  Core --> Providers["Leased providers"]
+  Providers --> KDE["KWin and native services"]
+  Providers --> Owners["Dynamic Desktops and SKWD"]
+  Providers --> Accounts["Optional accounts"]
+  Accounts --> Vault["System credential store"]
+  Providers --> State["Snapshots and changes"]
+  State --> Bridge
+~~~
+
+## Dependency rules
+
+| Proposed path | Owns | Must remain independent of |
+|---|---|---|
+| `crates/core` | IDs, contracts, lifecycle, state versions, permissions, action routing and budgets | Qt, KWin, network providers and individual widgets |
+| `crates/config` | Validated versioned TOML, migrations, import/export, previews, last good profile | Credentials and direct platform writes |
+| `crates/platform`, `native/kde` | Capability discovery, outputs, KGlobalAccel, authorized window operations, session and service restarts | Layout preferences and desktop cleanup |
+| `crates/workspaces`, `crates/wallpaper` | Independent adapters to existing owners, mapped snapshots and outcomes | Each other, tiling policy, rendering wallpapers and locking |
+| `crates/system`, `media`, `notifications`, `launcher` under crates | Individually gated providers for native services, metadata and searches | Account login, Qt view lifetime outside explicit leases |
+| `crates/accounts`, `integrations/<id>` | Consent, credential references, separate read-only connectors, quota and cache policy | Core startup and access to unrelated accounts |
+| `crates/plugins`, `crates/cli` | Trusted module discovery, diagnostics, recovery and typed command entry | QML startup and arbitrary remote execution |
+| `native/qt`, `ui/design`, `ui/components` | Thin model translation, surface coordinator, tokens and reusable accessible controls | Business logic and raw provider secrets |
+| `ui/modules/<id>` and `ui/settings` | Views, editor pages, placement and local actions | Direct access to other modules' state or services |
+| `app` | Composition root selecting providers and host, registering enabled modules | Module-specific policies |
+
+Start with modules within crates. Split only when build, ownership or test isolation benefits. Providers implement inward-facing traits. The composition root supplies them. No provider imports another feature's UI, and disabling a connector must never remove the settings or recovery route. One GUI process and at most one shared core process in normal operation. Launch settings lazily. Count optional helpers separately.
+
+## Module contract
+
+1. Validate an ID, version, compatible API range, dependencies, optional capabilities, requested permissions, settings schema, action descriptors, widget placements and settings contributions. Reject collisions and cycles. Unavailable optional providers disable individual features with a reason.
+2. Initialize without side effects. On activation acquire shared provider leases for visible consumers or explicitly enabled background duties. Return a typed snapshot with session epoch and sequence. States are Disabled, Unavailable, Loading, Ready, Stale and Error.
+3. Deliver ordered changes on the GUI thread. A sequence gap, owner restart or epoch change invalidates handles and triggers resubscription and a fresh snapshot. Coalesce replaceable state by key. Never silently drop accepted command outcomes or notification events. Apply producer backpressure or report overload before accepting commands. On disconnect mark ambiguous effects unknown and reconcile.
+4. On disable unregister owned actions and views, cancel work, release subscriptions, textures, shortcuts and timers, invalidate late callbacks, then shut down. The last lease stops the source. Removing a widget need not disable other views. Disabling a module, revoking access, clearing data and uninstalling are separate choices.
+5. Replacement providers must pass the same contract suite with the original provider absent. First-party compiled modules and constrained declarative data only by default. In-process native code and QML are fully trusted. No untrusted execution, automatic downloads or marketplace. Require isolation and a separate threat review for executable third-party extensions.
+
+## Event, action and data flows
+
+**Read path.** Subscribe before fetching initial state, buffer bounded changes while loading, reconcile in order and re-read on ambiguity. Share one system subscription across outputs. Reuse model rows by stable key. Derive an output identity locally, require confirmation for ambiguous displays and store no serials in diagnostics. One coordinator owns the reserved span on each output edge. An overlay adds none. Suspend hidden work and release large resources after exit transitions.
+
+**Write path.** A button, key or CLI command carries a stable ID, typed arguments, request ID and optional expected state. Resolve current owner, validate permissions, preconditions and intent, then show pending until native confirmation. Reject duplicate submissions. Never automatically replay a non-idempotent operation. A timeout triggers a read, not another mutation. Route disruptive actions through native confirmation and authorization. A caller cannot bypass it via CLI.
+
+**Example.** A workspace widget sends remove-current with the displayed desktop ID. Re-read KWin, reject a stale selection, a single desk or unknown occupancy without safe confirmation. Reconfirm occupied desks. Use only the verified existing action and wait for the desktop removal and new selection. The provider reconciles the authoritative list even when signals arrive in reverse order. No direct lifecycle fallback.
+
+**Storage.** Use the XDG config, state, cache and runtime roots under a dedicated Casandra namespace. Ignore the brief's provisional Nexus spelling until final IDs are chosen. Use private directories and owner-only files. Validate before replacing via a same-directory temporary file, flush and atomically rename, keep a migration backup and reject unsupported future versions without rewriting. Preserve disabled-module settings and unknown extension data. Use bounded SQLite only for justified optional history. Secrets stay in a secure store.
+
+**Initial test limits, subject to profiling.** One producer per capability, 256 pending state keys per provider, 32 commands in flight per session, 1 MiB maximum control message, paged lists, image handles instead of image bytes over control IPC, 32 MiB shared decoded-art LRU. Reject oversized inputs before allocation. Use one shared async runtime if required. Bound retries with backoff and jitter, honor server retry windows, suspend offline. No UI-thread disk, network or blocking D-Bus calls.
+
+**Privacy.** Treat IPC, text, URLs, paths, images, desktop entries and manifests as untrusted. Use desktop launch APIs or explicit executable plus argv. Disallow untrusted shell evaluation. No remote listener, global keyboard grab, telemetry, custom authentication, log of private content or background screen capture. Minimize data exposed on session interfaces. On lock hide private surfaces and suspend sensitive actions. If lock state cannot be verified suppress previews. Provide a redacted local diagnostic report and retention controls.
