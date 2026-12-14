@@ -1,0 +1,27 @@
+#!/bin/bash
+# Run only the supplied test in a throwaway KWin session.
+set -eu
+sandbox=$(mktemp -d)
+trap 'rm -rf -- "$sandbox"' EXIT
+export HOME=$sandbox XDG_CONFIG_HOME=$sandbox/config XDG_DATA_HOME=$sandbox/data
+export XDG_CACHE_HOME=$sandbox/cache XDG_RUNTIME_DIR=$sandbox/run XDG_STATE_HOME=$sandbox/state
+mkdir -m 700 "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME"
+unset WAYLAND_DISPLAY WAYLAND_SOCKET DISPLAY SESSION_MANAGER DBUS_SESSION_BUS_ADDRESS
+export LIBGL_ALWAYS_SOFTWARE=1 XDG_SESSION_TYPE=wayland
+dbus-run-session -- bash -eu -c '
+kwin_wayland --virtual --width 1280 --height 800 --no-kactivities --socket test-casandra >"$HOME/kwin.log" 2>&1 &
+compositor=$!
+trap "kill $compositor 2>/dev/null || true; wait $compositor || true" EXIT
+export WAYLAND_DISPLAY=test-casandra
+for i in {1..100}; do
+    if busctl --user --timeout=1 get-property org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager count >/dev/null 2>&1; then
+        export QT_QPA_PLATFORM=wayland
+        "$@"
+        exit
+    fi
+    kill -0 "$compositor" 2>/dev/null || break
+    sleep .1
+done
+tail -40 "$HOME/kwin.log" >&2
+exit 1
+' bash "$@"

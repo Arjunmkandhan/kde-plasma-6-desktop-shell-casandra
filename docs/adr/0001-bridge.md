@@ -1,6 +1,6 @@
 # ADR 0001 · Rust to Qt boundary
 
-**Status** · Architectural boundary accepted. Runtime selection pending prerequisites B2–B5. No builds or timing data exist.
+**Status** · Selected for Phase 1 on the isolated equivalent. See evidence below. Target validation remains open.
 
 ## Decision
 
@@ -21,3 +21,29 @@ Use one clock, a real current desktop read, a keyboard popup, a 100-row changing
 Reject trapped input, double reservations, unrecoverable crashes, unsafe permission changes and unsupported packaging first. Require a credible path to the minimal resource budget. Among passing candidates choose A only if demonstrably stable and simpler or materially more efficient. Favor B for equivalent results and better fault isolation. Use C when neither Quickshell host passes. If all fail retain windowed research only. A pure Rust renderer requires a later decision backed by profiles.
 
 Before T01 replace the pending status with the selected host and transport, pinned revisions and toolchain, build and rollback commands, measured comparison, known limitations, raw evidence reference and reasons for rejecting the alternatives. Revisit on Qt ABI, KWin protocol or significant workload changes.
+
+## 14 December 2026 · decision and limits
+
+Choose C, a dedicated Qt Quick host and LayerShellQt, with a statically linked Rust core through a narrow C ABI. No new shared-executable permissions. Quickshell was absent from PATH and the signed Debian 13 main package index used here. Testing the original A/B Quickshell plugin options would require another unverified build. The experiment therefore compares the transport costs **inside C**. This is not a CXX-Qt or Quickshell result.
+
+Reproduce from the repository root with Rust 1.94.1, g++, pkg-config, Qt 6.8.2, LayerShellQt 6.3.4, KWin 6.3.6, dbus-run-session, wayland-info and busctl. Run only in a disposable test environment.
+
+~~~bash
+tests/bridge/build
+tests/isolated tests/bridge/session
+for iteration in 1 2 3 4 5; do
+    QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software build-probe/probe
+    QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software build-probe/probe build-probe/service
+done
+~~~
+
+Both variants delivered 1,000 timestamp/sequence updates to a 100-cell QML view. Local software/offscreen warm runs in alternating order measured these burst times in microseconds.
+
+| Transport | Runs | Median | Median host PSS | Median helper PSS |
+|---|---|---|---|---|
+| In process | 91134, 75421, 125022, 81491, 79337 | 81491 | 41684 KiB | 0 |
+| Anonymous child pipes | 120754, 204771, 144710, 149863, 149591 | 149591 | 41654 KiB | 515 KiB |
+
+The child protocol is a fixed-size synchronous test round trip, not an optimized asynchronous service. Burst time includes view bindings. The show timer ends at show(), not presentation. This comparison favors the simpler single process for small local models. Revisit isolation before running heavier services.
+
+In a networkless disposable QEMU guest with a private bus, KWin virtual output 1280×800 and software rendering, both probes read current desktop. Layer shell v5 acknowledged a 600×48 top surface with keyboard interactivity 0. The maximized test client height changed from 767 to 719 while reserved and recovered to 767 after SIGKILL. KGlobalAccel was present. No plasmashell, custom desktop script, notification server, SKWD or tray watcher was installed in this guest. Those integrations, real keyboard focus, all target frame/power budgets, full reload/restart matrix and the complete Plasma baseline remain unverified. Do not migrate panels on this evidence. Test artifacts stay in build-probe, closing the probe releases the surface. No installation or configuration change is needed.

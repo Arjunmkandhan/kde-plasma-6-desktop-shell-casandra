@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+mkdir -p build-probe
+rustc --edition 2024 -O --cfg embedded --crate-type staticlib tests/bridge/model.rs -o build-probe/model.a
+rustc --edition 2024 -O tests/bridge/model.rs -o build-probe/service
+g++ -std=c++17 -O2 tests/bridge/probe.cpp build-probe/model.a -o build-probe/probe \
+    $(pkg-config --cflags --libs Qt6Quick Qt6DBus) -lLayerShellQtInterface

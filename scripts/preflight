@@ -1,0 +1,24 @@
+#!/bin/bash
+# Read-only inventory. Do not print personal names, paths, window titles or shortcut values.
+set -u
+export LC_ALL=C
+printf 'Session %s / %s\n' "${XDG_SESSION_TYPE:-unknown}" "${XDG_CURRENT_DESKTOP:-unknown}"
+if test -r /etc/os-release; then grep -E '^(PRETTY_NAME|VERSION_CODENAME)=' /etc/os-release; fi
+uname -rm
+for tool in plasmashell kwin_wayland qtpaths6 kpackagetool6 skwd-wall-custom quickshell qs wayland-info; do
+    if command -v "$tool" >/dev/null; then echo "$tool found"; else echo "$tool unavailable on PATH"; fi
+done
+if command -v dpkg-query >/dev/null; then
+    dpkg-query -W -f='${Package} ${Version}\n' plasma-workspace kwin-wayland libkf6coreaddons6 libqt6core6t64 skwd-wall-custom skwd-deck skwd-paper skwd-paper-plasma liblayershellqtinterface6 2>/dev/null || :
+fi
+if command -v busctl >/dev/null && services=$(busctl --user --no-pager --acquired --no-legend list 2>/dev/null); then
+    for name in org.kde.KWin org.kde.kglobalaccel org.kde.StatusNotifierWatcher org.freedesktop.Notifications org.kde.plasmashell; do
+        if awk '{print $1}' <<<"$services" | grep -Fxq "$name"; then echo "$name acquired"; else echo "$name unobserved"; fi
+    done
+    busctl --user --auto-start=no get-property org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager count 2>/dev/null || echo 'Desktop count unavailable'
+else
+    echo 'Session bus unavailable'
+fi
+if command -v wayland-info >/dev/null && test -n "${WAYLAND_DISPLAY:-}"; then
+    wayland-info 2>/dev/null | grep -E 'zwlr_layer_shell_v1|wp_fractional_scale_manager_v1' || echo 'Surface capabilities unknown'
+fi

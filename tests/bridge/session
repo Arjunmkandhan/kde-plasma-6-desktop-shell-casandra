@@ -1,0 +1,13 @@
+#!/bin/bash
+# Run via tests/isolated on its single 1280x800 virtual output.
+set -eu
+scripts/preflight
+PROBE_MAX=1 build-probe/probe
+PROBE_PANEL=1 WAYLAND_DEBUG=client build-probe/probe 2>"$HOME/panel.log" &
+p=$!
+sleep 3
+grep -E 'set_exclusive_zone|set_keyboard_interactivity|get_layer_surface|layer_surface_v1.*configure' "$HOME/panel.log" | tail -8
+PROBE_MAX=1 build-probe/probe
+kill -KILL "$p"
+wait "$p" || :
+PROBE_MAX=1 build-probe/probe build-probe/service
