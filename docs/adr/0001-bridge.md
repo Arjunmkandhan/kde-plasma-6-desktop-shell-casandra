@@ -20,7 +20,7 @@ Use one clock, a real current desktop read, a keyboard popup, a 100-row changing
 
 Reject trapped input, double reservations, unrecoverable crashes, unsafe permission changes and unsupported packaging first. Require a credible path to the minimal resource budget. Among passing candidates choose A only if demonstrably stable and simpler or materially more efficient. Favor B for equivalent results and better fault isolation. Use C when neither Quickshell host passes. If all fail retain windowed research only. A pure Rust renderer requires a later decision backed by profiles.
 
-Before T01 replace the pending status with the selected host and transport, pinned revisions and toolchain, build and rollback commands, measured comparison, known limitations, raw evidence reference and reasons for rejecting the alternatives. Revisit on Qt ABI, KWin protocol or significant workload changes.
+The decision below records the tested alternatives and limitations. See the [build and recovery instructions](../../README.md) and [test record](../PHASE1.md). Revisit on Qt ABI, KWin protocol or significant workload changes.
 
 ## 14 December 2026 · decision and limits
 

@@ -1,6 +1,6 @@
 # Third-party review
 
-This documentation-only revision includes no third-party source, fonts, icons, shaders, wallpapers or binaries. The [research manifest](docs/PROVENANCE.md) links the inspected originals. It is not a software bill of materials.
+This preview includes no vendored reference code, fonts, icon sets, shaders, wallpapers or binaries. It builds against Qt 6 and LayerShellQt with optional dbusmenu-lxqt. Rust dependencies include libc, serde, serde_json and toml. See [Cargo.lock](Cargo.lock) for exact crate resolutions. The [research manifest](docs/PROVENANCE.md) links the inspected originals. It is not a software bill of materials.
 
 Casandra's distribution license is undecided. Prefer original components. The original Caelestia projects carry GPL v3 text, the KDE port specifies GPL-3.0-or-later, and Noctalia and SKWD have MIT root notices. Review SKWD's separate licensing guidance. No root license was found for Dynamic Desktops at the reviewed revision. Use its installed interface only.
 

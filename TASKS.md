@@ -1,6 +1,6 @@
 # Casandra work queue
 
-**Stopped after B0. No development has started.** The next authorized step is B1, not T01. Work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. No CI workflows, runs or dispatch until the final gate after T48.
+**Phase 1 developer preview implemented on main.** [T01–T08 evidence and pending acceptance](docs/PHASE1.md) distinguish local results from target sign-off. Next verify coexistence and performance on Kubuntu. T09–T48 have not started. Keep all work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. No CI workflows, runs or dispatch until the final gate after T48.
 
 [Requirements](docs/REQUIREMENTS.md) · [Delivery rules](docs/IMPLEMENTATION_PLAN.md) · [Test and benchmark protocol](docs/VERIFICATION.md)
 
@@ -9,17 +9,19 @@
 | ID | State | Work and exit evidence |
 |---|---|---|
 | B0 | Complete | Read the full brief, establish the empty-repository baseline, review sources and licenses, document contracts, risks, task order and tests. Source evidence only. |
-| B1 | Pending | Run [read-only preflight](docs/PREFLIGHT.md) on target. Record versions, shortcuts, owners, screens, native PSS/CPU/power, available tools and isolation path. Resolve mismatches before dependent tests. |
-| B2 | Pending | Prepare a disposable Plasma session with its own user bus, backed-up state and no real credentials. Verify safe exit, preview-only paths, dry-run manifest and independent rollback before any mutation. Record reproducible toolchain candidates and package simulations. |
-| B3 | Pending | In isolation probe KWin model and permitted window protocol, KGlobalAccel delegation, tray/notification ownership, SKWD applied state versus previews and permission denial. Save sanitized traces and fallback decisions. Do not edit owner projects. |
-| B4 | Pending | Compare A and B, plus C if required, under [ADR 0001](docs/adr/0001-bridge.md). Exercise real windowed and unused-edge previews, focus, reservation, reconnect, crash exit and independent recovery. Measure matched release workloads. |
-| B5 | Pending | Record chosen host, versions, measured results, install and rollback commands, limitations and supported fallback matrix. Demonstrate native lock, picker and desktop behavior unchanged. No T01 until the bridge and recovery are evidenced on target or a clearly identified equivalent with physical gaps tracked. |
+| B1 | Equivalent only | Run [read-only preflight](docs/PREFLIGHT.md) on target. Record versions, shortcuts, owners, screens, native PSS/CPU/power, available tools and isolation path. Resolve mismatches before dependent tests. |
+| B2 | Isolated KWin | Prepare a disposable Plasma session with its own user bus, backed-up state and no real credentials. Verify safe exit, preview-only paths, dry-run manifest and independent rollback before any mutation. Record reproducible toolchain candidates and package simulations. |
+| B3 | Partial | In isolation probe KWin model and permitted window protocol, KGlobalAccel delegation, tray/notification ownership, SKWD applied state versus previews and permission denial. Save sanitized traces and fallback decisions. Do not edit owner projects. |
+| B4 | Transport comparison in C | Compare A and B, plus C if required, under [ADR 0001](docs/adr/0001-bridge.md). Exercise real windowed and unused-edge previews, focus, reservation, reconnect, crash exit and independent recovery. Measure matched release workloads. |
+| B5 | Host selected, target open | Record chosen host, versions, measured results, install and rollback commands, limitations and supported fallback matrix. Demonstrate native lock, picker and desktop behavior unchanged. No T01 until the bridge and recovery are evidenced on target or a clearly identified equivalent with physical gaps tracked. |
 
 ## Reading a task
 
 Each row is one independently testable change. The dependency column lists direct prerequisites for that slice. Respect phase exits even when a dependency is earlier. These are development dependencies, not runtime requirements to keep optional modules enabled. A numbered task remains open until its acceptance and benchmark evidence are recorded. The benchmark column names a workload and the [common gates](docs/VERIFICATION.md) to apply. Every row also requires isolation test **I**. Paths are proposed, relative to the [architecture](docs/ARCHITECTURE.md).
 
 ### Phase 1 · First usable bar
+
+The preview implements the eight slices below. [Per-task results](docs/PHASE1.md) include the exact workloads run, deviations and remaining work. Keep the original acceptance criteria open until measured. The four built-in widgets currently have one placement each. Storage tests use a separate 100-ID catalog for the scale workload.
 
 | ID | Needs | Deliverable and boundary | Acceptance test | Benchmark |
 |---|---|---|---|---|

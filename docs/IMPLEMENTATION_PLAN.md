@@ -1,6 +1,6 @@
 # Delivery plan
 
-[The work queue](../TASKS.md) is authoritative for task IDs, dependencies and per-task verification. This document defines the phase boundaries. The [handoff](../CONTEXT.md) tracks progress. The repository starts with documentation only.
+[The work queue](../TASKS.md) is authoritative for task IDs, dependencies and per-task verification. This document defines the phase boundaries. The [handoff](../CONTEXT.md) tracks progress. The [Phase 1 preview](PHASE1.md) is available for local testing.
 
 ## Sequence and exit criteria
 

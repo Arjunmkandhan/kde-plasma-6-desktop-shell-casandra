@@ -1,6 +1,6 @@
-# Before any prototype
+# Target session preflight
 
-B0 is the documentation baseline. B1 is the next step when development is authorized. These are **manual read-only checks** for the intended Plasma session. They have not been run on the laptop. Use a normal user terminal. Keep raw output local. Omit private paths, account and network identifiers, display serials, window titles, wallpaper identities and desktop names from any shared record.
+Run B1 on the target separately from the [disposable VM](PHASE1.md). These are **manual read-only checks** for the intended Plasma session. They have not been run on the laptop. Use a normal user terminal. Keep raw output local. Omit private paths, account and network identifiers, display serials, window titles, wallpaper identities and desktop names from any shared record.
 
 ## B1 · Record the platform
 
@@ -40,7 +40,7 @@ A missing or activatable service may be idle. These checks do not establish perm
 
 ## Baseline record
 
-| Evidence group | Planning status | Required output |
+| Evidence group | Target status | Required output |
 |---|---|---|
 | OS, Qt, KF, Rust and compositor | Reported target only | Installed versions, available imports, candidate package origins and mismatches |
 | Owners and shortcuts | Source evidence only | Registration and ownership results, collisions, recovery route |
