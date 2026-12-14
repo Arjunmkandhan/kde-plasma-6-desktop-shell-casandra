@@ -1,0 +1,25 @@
+#!/bin/bash
+# Coarse process-to-first-response measurement in a disposable compositor.
+# This is not first-frame or keyboard latency.
+set -eu
+test "${WAYLAND_DISPLAY:-}" = test-casandra
+test "$HOME/run" = "$XDG_RUNTIME_DIR"
+app=${1:-build/casandra}
+for pass in {0..10}; do
+    start=$EPOCHREALTIME
+    "$app" preview &
+    pid=$!
+    trap 'kill "$pid" 2>/dev/null || :' EXIT
+    result=''
+    for attempt in {1..150}; do
+        if result=$(busctl --user --auto-start=no --timeout=2 call io.github.casandra.Shell /Shell io.github.casandra.Shell Invoke s shell.status 2>/dev/null) && [[ $result == *preview* ]]; then break; fi
+        kill -0 "$pid"
+        sleep .02
+    done
+    end=$EPOCHREALTIME
+    [[ $result == *preview* ]]
+    LC_ALL=C awk -v start="$start" -v end="$end" -v pass="$pass" 'BEGIN {printf "Response %d %.0f ms\n",pass,(end-start)*1000}'
+    "$app" disable
+    wait "$pid"
+    trap - EXIT
+done

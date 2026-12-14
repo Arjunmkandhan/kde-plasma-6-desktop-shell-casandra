@@ -44,8 +44,15 @@ impl Default for Config {
         }
     }
 }
+fn builtins() -> impl Iterator<Item = &'static str> {
+    super::registry::widgets().map(|(id, _)| id)
+}
+
 impl Config {
     pub fn validate(&self) -> Result<()> {
+        self.validate_for(builtins())
+    }
+    fn validate_for<'a>(&self, catalog: impl Iterator<Item = &'a str>) -> Result<()> {
         if self.version != 1
             || !matches!(self.edge.as_str(), "top" | "bottom" | "left" | "right")
             || !(40..=72).contains(&self.thickness)
@@ -61,7 +68,7 @@ impl Config {
             .map(String::as_str)
             .collect();
         ids.sort_unstable();
-        let mut expected: Vec<_> = super::registry::widgets().map(|(id, _)| id).collect();
+        let mut expected: Vec<_> = catalog.collect();
         expected.sort_unstable();
         let mut off = self.disabled.clone();
         off.sort();
@@ -101,6 +108,12 @@ fn read(path: &Path) -> Result<Option<String>> {
     Ok(Some(data))
 }
 pub fn load(path: &Path) -> Result<(Config, Option<String>)> {
+    load_for(path, builtins())
+}
+fn load_for<'a>(
+    path: &Path,
+    catalog: impl Iterator<Item = &'a str>,
+) -> Result<(Config, Option<String>)> {
     let text = read(path)?;
     let Some(raw) = text.as_ref() else {
         return Ok((Config::default(), None));
@@ -122,7 +135,7 @@ pub fn load(path: &Path) -> Result<(Config, Option<String>)> {
     let c: Config = table
         .try_into()
         .map_err(|_| "Unknown setting or invalid type")?;
-    c.validate()?;
+    c.validate_for(catalog)?;
     Ok((c, text))
 }
 fn replace(path: &Path, data: &str) -> Result<()> {
@@ -144,7 +157,15 @@ fn replace(path: &Path, data: &str) -> Result<()> {
     Ok(())
 }
 pub fn save(path: &Path, c: &Config, expected: Option<&str>) -> Result<String> {
-    c.validate()?;
+    save_for(path, c, expected, builtins())
+}
+fn save_for<'a>(
+    path: &Path,
+    c: &Config,
+    expected: Option<&str>,
+    catalog: impl Iterator<Item = &'a str>,
+) -> Result<String> {
+    c.validate_for(catalog)?;
     let dir = path.parent().ok_or("No configuration directory")?;
     fs::DirBuilder::new()
         .recursive(true)
@@ -170,4 +191,37 @@ pub fn save(path: &Path, c: &Config, expected: Option<&str>) -> Result<String> {
         .and_then(|d| d.sync_all())
         .map_err(|_| "Check saved file. Directory sync failed.")?;
     Ok(raw)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn hundred_widget_profile_round_trips() {
+        let dir = std::env::temp_dir().join(format!("casandra-scale-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("config.toml");
+        let ids: Vec<_> = (0..100).map(|i| format!("widget-{i}")).collect();
+        let catalog = || ids.iter().map(String::as_str);
+        let mut cfg = Config {
+            start: ids[..35].to_vec(),
+            center: ids[35..65].to_vec(),
+            end: ids[65..].to_vec(),
+            ..Config::default()
+        };
+        let mut previous = None;
+        let start = std::time::Instant::now();
+        for _ in 0..100 {
+            cfg.start.rotate_left(1);
+            previous = Some(save_for(&path, &cfg, previous.as_deref(), catalog()).unwrap());
+            assert_eq!(load_for(&path, catalog()).unwrap().0, cfg);
+        }
+        eprintln!(
+            "100 saves and reloads with 100 widget IDs: {:?}",
+            start.elapsed()
+        );
+        // Only test storage uses this catalog. Unknown IDs remain rejected in the real host.
+        assert!(load(&path).is_err());
+        fs::remove_dir_all(dir).unwrap();
+    }
 }

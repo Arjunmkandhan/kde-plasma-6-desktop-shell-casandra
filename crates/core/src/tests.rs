@@ -66,6 +66,12 @@ fn malformed_and_future_config_cannot_be_overwritten() {
     fs::write(&p, "version = 0\nposition = 'bottom'").unwrap();
     let (migrated, source) = load(&p).unwrap();
     assert_eq!(migrated.edge, "bottom");
+    // Interrupt a migration before the temporary file can be committed.
+    let tmp = p.with_extension(format!("tmp-{}", std::process::id()));
+    fs::write(&tmp, "partial").unwrap();
+    assert!(save(&p, &migrated, source.as_deref()).is_err());
+    assert_eq!(fs::read_to_string(&p).unwrap(), source.as_deref().unwrap());
+    fs::remove_file(tmp).unwrap();
     save(&p, &migrated, source.as_deref()).unwrap();
     assert!(
         fs::read_to_string(p.with_extension("bak"))
