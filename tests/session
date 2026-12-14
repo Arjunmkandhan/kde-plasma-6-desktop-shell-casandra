@@ -1,0 +1,28 @@
+#!/bin/bash
+# Run via tests/isolated, never against a real user bus.
+set -eu
+test "${WAYLAND_DISPLAY:-}" = test-casandra
+test "$HOME/run" = "$XDG_RUNTIME_DIR"
+app=${1:-build/casandra}
+"$app" panel &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || :' EXIT
+for i in {1..50};do
+    if "$app" status 2>/dev/null | grep -q panel; then break; fi
+    sleep .2
+done
+"$app" status
+if "$app" preview; then echo "Duplicate instance accepted";exit 1;fi
+"$app" settings
+sleep 1
+"$app" disable
+wait "$pid"
+test ! -e "$XDG_CONFIG_HOME/casandra/config.toml"
+"$app" safe-mode &
+pid=$!
+sleep 3
+"$app" status
+"$app" disable
+wait "$pid"
+trap - EXIT
+echo "Session recovery OK"

@@ -1,0 +1,37 @@
+import QtQuick
+import QtQuick.Controls.Basic
+
+Button {
+    id: button
+    property bool prominent: false
+    property bool selected: false
+    property string hint: ""
+    ShellColors { id: colors }
+    focusPolicy: Qt.StrongFocus
+    padding: 3
+    implicitHeight: 34
+    implicitWidth: Math.max(32, label.implicitWidth + 24)
+    Accessible.name: hint || text
+    ToolTip.visible: hint.length > 0 && hovered
+    ToolTip.text: hint
+    ToolTip.delay: 450
+    opacity: enabled ? 1 : 0.5
+    contentItem: Text {
+        id: label
+        text: button.text
+        textFormat: Text.PlainText
+        verticalAlignment: Text.AlignVCenter
+        horizontalAlignment: Text.AlignHCenter
+        elide: Text.ElideRight
+        font.pixelSize: 14
+        font.weight: Font.DemiBold
+        color: button.prominent ? colors.surface : button.selected ? colors.accent : colors.text
+    }
+    background: Rectangle {
+        radius: Math.min(16, height / 2)
+        color: button.prominent ? colors.accent : button.selected || button.hovered || button.down ? colors.tint : colors.surface
+        border.width: button.visualFocus ? 2 : 0
+        border.color: button.prominent ? colors.text : colors.accent
+        Behavior on color { ColorAnimation { duration: colors.speed } }
+    }
+}

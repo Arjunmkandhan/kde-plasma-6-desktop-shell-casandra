@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+cargo fmt --all -- --check
+cargo test --locked
+cargo clippy --locked --all-targets -- -D warnings
+for tray in ON OFF; do
+    dir=build-local-$tray
+    cmake -S . -B "$dir" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCASANDRA_TESTS=ON -DCASANDRA_TRAY=$tray
+    cmake --build "$dir" --parallel 3
+    ctest --test-dir "$dir" --output-on-failure
+    "$dir/casandra" actions | grep -Fx settings.open
+    if "$dir/casandra" action shell.disable extra; then exit 1; fi
+done
+scripts/preview --dry-run

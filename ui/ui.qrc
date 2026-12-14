@@ -1,0 +1,6 @@
+<RCC><qresource prefix="/">
+  <file>Bar.qml</file>
+  <file>Settings.qml</file>
+  <file>ShellColors.qml</file>
+  <file>Chip.qml</file>
+</qresource></RCC>

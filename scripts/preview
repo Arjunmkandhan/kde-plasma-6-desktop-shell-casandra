@@ -1,0 +1,22 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+bin=${CASANDRA_BUILD_DIR:-build}/casandra
+case "${1:-preview}" in
+    --dry-run)
+        printf 'Executable: %s\n' "$bin"
+        printf '%s\n' 'Default: ordinary preview window, no reservation or autostart.' \
+            'Runtime: single-instance lock and session bus name when available.' \
+            'Optional: register a host with an existing Plasma tray watcher.' \
+            'Save only: XDG_CONFIG_HOME/casandra/config.toml and config.bak.' \
+            'No packages, KDE files, existing bindings or wallpaper settings are changed.' \
+            'Nothing was started.'
+        exit 0 ;;
+    preview|safe-mode|panel|settings|disable|status|diagnose|actions|action|help) ;;
+    *) echo 'Unknown command. Try scripts/preview help.' >&2; exit 2;;
+esac
+if ! test -x "$bin"; then
+    echo 'Build Casandra first. See README.md.' >&2
+    exit 1
+fi
+exec "$bin" "$@"

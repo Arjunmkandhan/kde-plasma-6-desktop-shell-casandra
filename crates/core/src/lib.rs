@@ -1,0 +1,154 @@
+//! Rust state owner. Qt serializes edits and moves disk saves to a worker.
+mod config;
+mod registry;
+#[cfg(test)]
+mod tests;
+
+use config::{Config, load, save};
+use registry::Registry;
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{
+    ffi::{CStr, CString, c_char},
+    path::PathBuf,
+    sync::Mutex,
+};
+
+const ACTIONS: [&str; 3] = ["settings.open", "shell.disable", "shell.status"];
+fn validate_action(name: &str) -> Result<(), &'static str> {
+    if ACTIONS.contains(&name) {
+        Ok(())
+    } else {
+        Err("Unknown action or invalid arguments")
+    }
+}
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "lowercase", deny_unknown_fields)]
+enum Request {
+    Init { path: PathBuf, safe: bool },
+    Preview { config: Config, revision: u64 },
+    Save { config: Config, revision: u64 },
+    Cancel,
+    Action { id: String },
+    Actions,
+    Defaults,
+}
+#[derive(Default)]
+struct Core {
+    path: PathBuf,
+    raw: Option<String>,
+    saved: Config,
+    current: Config,
+    registry: Registry,
+    readonly: bool,
+    warning: String,
+}
+impl Core {
+    fn dispatch(&mut self, request: Request) -> Result<Value, &'static str> {
+        let commit = matches!(request, Request::Save { .. });
+        match request {
+            Request::Init { path, safe } => {
+                if !path.is_absolute() {
+                    return Err("Expected an absolute config path");
+                }
+                registry::validate(registry::MODULES)?;
+                *self = Self::default();
+                self.path = path;
+                self.readonly = safe;
+                if safe {
+                    self.saved.disabled = vec!["tray".into()];
+                    self.warning = "Safe mode · changes are temporary".into();
+                } else {
+                    match load(&self.path) {
+                        Ok((c, raw)) => {
+                            self.saved = c;
+                            self.raw = raw;
+                        }
+                        Err(msg) => {
+                            self.readonly = true;
+                            self.warning = msg.into();
+                            self.saved.disabled = vec!["tray".into()];
+                        }
+                    }
+                }
+                self.current = self.saved.clone();
+            }
+            Request::Preview { config, revision } | Request::Save { config, revision } => {
+                if !self.registry.accepts(revision) {
+                    return Err("Stale settings. Retry the change.");
+                }
+                config.validate()?;
+                if self.readonly && !config.disabled.iter().any(|id| id == "tray") {
+                    return Err("Tray is unavailable during recovery");
+                }
+                if commit {
+                    if self.readonly {
+                        return Err("Read-only session");
+                    }
+                    self.raw = Some(save(&self.path, &config, self.raw.as_deref())?);
+                    self.saved = config.clone();
+                }
+                self.current = config;
+            }
+            Request::Cancel => self.current = self.saved.clone(),
+            Request::Action { id } => {
+                validate_action(&id)?;
+                return Ok(json!({"action":id}));
+            }
+            Request::Actions => return Ok(json!({"actions":ACTIONS})),
+            Request::Defaults => {
+                let mut defaults = Config::default();
+                if self.readonly {
+                    defaults.disabled.push("tray".into());
+                }
+                return Ok(json!({"defaults":defaults}));
+            }
+        }
+        self.registry.update(&self.current)?;
+        Ok(
+            json!({"widgets":registry::widgets().collect::<std::collections::BTreeMap<_,_>>(),"config":self.current,"revision":self.registry.revision,
+            "readOnly":self.readonly,"warning":self.warning,"dirty":self.saved!=self.current,
+            "time":self.registry.leases("time")>0,"tray":self.registry.leases("watcher")>0}),
+        )
+    }
+}
+static CORE: Mutex<Option<Core>> = Mutex::new(None);
+fn process(bytes: &[u8]) -> Result<Value, &'static str> {
+    if bytes.len() > 65536 {
+        return Err("Request exceeds size limit");
+    }
+    let req = serde_json::from_slice(bytes).map_err(|_| "Invalid request")?;
+    CORE.lock()
+        .map_err(|_| "Core unavailable")?
+        .get_or_insert_with(Core::default)
+        .dispatch(req)
+}
+/// # Safety
+/// Input is a non-null NUL-terminated buffer kept alive by Qt until return.
+/// Caller must release the result once with casandra_free.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn casandra_request(input: *const c_char) -> *mut c_char {
+    let result = std::panic::catch_unwind(|| {
+        // SAFETY: host owns this immutable QByteArray for the entire call.
+        let bytes = unsafe { CStr::from_ptr(input) }.to_bytes();
+        process(bytes)
+    })
+    .unwrap_or(Err("Core panic"))
+    .unwrap_or_else(|e| json!({"error":e}));
+    CString::new(result.to_string())
+        .unwrap_or_default()
+        .into_raw()
+}
+/// # Safety
+/// Only accept a live pointer returned by casandra_request, exactly once.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn casandra_free(data: *mut c_char) {
+    // SAFETY: matching allocator and ownership as specified above.
+    drop(unsafe { CString::from_raw(data) });
+}
+/// Delay to the next local calendar tick. Qt formats using the user's locale.
+#[unsafe(no_mangle)]
+pub extern "C" fn casandra_tick(ms: i64, seconds: bool) -> i32 {
+    let interval = if seconds { 1000 } else { 60000 };
+    (interval - ms.rem_euclid(interval)) as i32
+}

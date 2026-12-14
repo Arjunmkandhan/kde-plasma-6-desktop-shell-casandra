@@ -1,0 +1,256 @@
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+
+Rectangle {
+    id: root
+    ShellColors { id: colors }
+    readonly property var cfg: shell.state.config
+    readonly property var zones: ["start","center","end"]
+    readonly property var names: shell.widgets
+    // Keep the keyboard's current control in view on short displays.
+    Connections {
+        target: root.Window.window
+        function onActiveFocusItemChanged() {
+            const item = root.Window.window.activeFocusItem
+            if (!item || !scroll.contentItem) return
+            let parent = item.parent
+            while (parent && parent !== scroll.contentItem) parent = parent.parent
+            if (!parent) return
+            const y = item.mapToItem(scroll, 0, 0).y
+            const delta = y < 0 ? y : Math.max(0, y+item.height-scroll.availableHeight)
+            if (delta) scroll.contentItem.contentY += delta
+        }
+    }
+    color: colors.canvas
+    function edit(key,value) {
+        const next = Object.assign({},cfg)
+        next[key] = value
+        shell.preview(next)
+    }
+    function relocate(id,zone,offset) {
+        let next = JSON.parse(JSON.stringify(cfg))
+        const old = zones.find(z => next[z].includes(id))
+        const index = next[old].indexOf(id)
+        next[old].splice(index,1)
+        next[zone].splice(old === zone ? index+offset : next[zone].length,0,id)
+        shell.preview(next)
+    }
+    function matches(words) { return words.toLowerCase().includes(search.text.trim().toLowerCase()) }
+    Shortcut { sequence: "Escape"; onActivated: shell.closeSettings() }
+    Shortcut { sequence: StandardKey.Save; enabled: !shell.state.readOnly && !shell.saving; onActivated: shell.save() }
+    Shortcut { sequence: "Ctrl+F"; onActivated: search.forceActiveFocus() }
+    Shortcut { sequence: "Ctrl+Z"; enabled: !search.activeFocus; onActivated: shell.cancel() }
+    component Title: Text {
+        color: colors.text
+        font.pixelSize: 16
+        font.weight: Font.DemiBold
+        textFormat: Text.PlainText
+    }
+    component Description: Text {
+        Layout.fillWidth: true
+        color: colors.muted
+        wrapMode: Text.Wrap
+        font.pixelSize: 13
+        textFormat: Text.PlainText
+    }
+    component Card: Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: content.implicitHeight + 30
+        radius: 18
+        color: colors.surface
+        default property alias body: content.data
+        ColumnLayout {
+            id: content
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 15
+            spacing: 10
+        }
+    }
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 18
+        spacing: 12
+        RowLayout {
+            Title { text: "Casandra"; font.pixelSize: 25 }
+            Item { Layout.fillWidth: true }
+            Chip {
+                text: "Stop shell"
+                hint: "Close Casandra and release the panel"
+                enabled: !shell.saving
+                onClicked: shell.action("shell.disable")
+            }
+        }
+        Description {
+            text: shell.panel ? "Live panel  ·  Choose an unused edge. Closing settings discards unsaved edits."
+                              : "Windowed preview  ·  Changes appear immediately. Your Plasma panel stays in place."
+        }
+        Description {
+            visible: text.length > 0
+            color: colors.accent
+            text: shell.error || shell.state.warning
+        }
+        TextField {
+            id: search
+            objectName: "search"
+            Layout.fillWidth: true
+            placeholderText: "Find a setting…"
+            Accessible.name: "Find a setting"
+            focus: true
+            leftPadding: 15
+            color: colors.text
+            placeholderTextColor: colors.muted
+            implicitHeight: 38
+            background: Rectangle {
+                radius: 14
+                color: colors.surface
+                border.color: search.activeFocus ? colors.accent : colors.line
+            }
+        }
+        ScrollView {
+            id: scroll
+            Layout.fillHeight: true
+            Layout.fillWidth: true
+            contentWidth: availableWidth
+            clip: true
+            enabled: !shell.saving
+            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            ColumnLayout {
+                width: scroll.availableWidth - 12
+                spacing: 12
+                Card {
+                    id: appearance
+                    visible: root.matches("appearance colors theme cream ink sage motion floating edge top bottom left right size thickness position")
+                    Title { text: "Appearance" }
+                    RowLayout {
+                        Repeater {
+                            model: ["cream","ink","sage"]
+                            delegate: Chip {
+                                required property string modelData
+                                text: modelData[0].toUpperCase() + modelData.slice(1)
+                                selected: root.cfg.theme === modelData
+                                onClicked: root.edit("theme",modelData)
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Repeater {
+                            model: ["top","bottom","left","right"]
+                            delegate: Chip {
+                                required property string modelData
+                                objectName: "edge-" + modelData
+                                text: modelData[0].toUpperCase() + modelData.slice(1)
+                                selected: root.cfg.edge === modelData
+                                onClicked: root.edit("edge",modelData)
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Description { text: "Thickness   " + root.cfg.thickness + " px" }
+                        Slider {
+                            from: 40; to: 72; stepSize: 2
+                            value: root.cfg.thickness
+                            Accessible.name: "Bar thickness"
+                            onMoved: root.edit("thickness",Math.round(value))
+                        }
+                    }
+                    RowLayout {
+                        Chip { text: "Floating"; selected: root.cfg.floating; onClicked: root.edit("floating",!selected) }
+                        Chip { text: "Reduce motion"; selected: root.cfg.reduced_motion; onClicked: root.edit("reduced_motion",!selected) }
+                    }
+                }
+                Card {
+                    visible: root.matches("clock time 24 hour seconds")
+                    Title { text: "Clock" }
+                    RowLayout {
+                        Chip { text: "24-hour"; selected: root.cfg.military; onClicked: root.edit("military",!selected) }
+                        Chip { text: "Seconds"; selected: root.cfg.seconds; onClicked: root.edit("seconds",!selected) }
+                        Item { Layout.fillWidth: true }
+                        Title { text: Qt.formatDateTime(shell.now,root.cfg.military ? "HH:mm" : "hh:mm AP"); visible: !root.cfg.disabled.includes("clock") }
+                    }
+                }
+                Card {
+                    visible: root.matches("widgets layout order position session casandra date time clock system tray")
+                    Title { text: "Widgets" }
+                    Description { text: "Move widgets within a section or select a different section. The settings button stays accessible." }
+                    Repeater {
+                        model: Object.keys(root.names)
+                        delegate: ColumnLayout {
+                            id: widget
+                            required property string modelData
+                            readonly property string zone: root.zones.find(z => root.cfg[z].includes(modelData))
+                            readonly property int pos: root.cfg[zone].indexOf(modelData)
+                            readonly property bool off: root.cfg.disabled.includes(modelData)
+                            Layout.fillWidth: true
+                            RowLayout {
+                                Title { text: root.names[widget.modelData]; font.pixelSize: 14 }
+                                Item { Layout.fillWidth: true }
+                                Chip {
+                                    objectName: "toggle-" + widget.modelData
+                                    text: selected ? "On" : "Off"
+                                    enabled: widget.modelData!=="tray" || (shell.trayBuilt && !shell.state.readOnly)
+                                    selected: !widget.off && (widget.modelData!=="tray" || shell.trayBuilt)
+                                    hint: "Toggle " + root.names[widget.modelData]
+                                    onClicked: root.edit("disabled",widget.off ? root.cfg.disabled.filter(v => v!==widget.modelData) : root.cfg.disabled.concat([widget.modelData]))
+                                }
+                            }
+                            RowLayout {
+                                enabled: !widget.off && (widget.modelData!=="tray" || shell.trayBuilt)
+                                Repeater {
+                                    model: root.zones
+                                    delegate: Chip {
+                                        required property string modelData
+                                        objectName: widget.modelData+"-"+modelData
+                                        selected: widget.zone === modelData
+                                        text: modelData[0].toUpperCase()+modelData.slice(1)
+                                        hint: root.names[widget.modelData]+" · "+modelData
+                                        onClicked: root.relocate(widget.modelData,modelData,0)
+                                    }
+                                }
+                                Item { Layout.fillWidth: true }
+                                Chip { text: "↑"; width: 32; enabled: widget.pos>0; hint: "Move earlier"; onClicked: root.relocate(widget.modelData,widget.zone,-1) }
+                                Chip { text: "↓"; width: 32; enabled: widget.pos<root.cfg[widget.zone].length-1; hint: "Move later"; onClicked: root.relocate(widget.modelData,widget.zone,1) }
+                            }
+                            Description {
+                                text: "Position " + (widget.pos+1) + (widget.modelData==="tray" ? "   ·   " + shell.trayState : "")
+                            }
+                        }
+                    }
+                }
+                Card {
+                    visible: shell.items.length>0 && root.matches("system tray overflow items")
+                    Title { text: "All tray items" }
+                    Repeater {
+                        model: shell.items
+                        delegate: RowLayout {
+                            required property var modelData
+                            Description { text: modelData.title }
+                            Chip { text: "Open"; onClicked: shell.trayAction(modelData.id,false) }
+                            Chip { text: "Menu"; onClicked: shell.trayAction(modelData.id,true) }
+                        }
+                    }
+                }
+                Description {
+                    visible: !appearance.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
+                    text: "No matching settings"
+                }
+            }
+        }
+        RowLayout {
+            enabled: !shell.saving
+            Chip { text: "Defaults"; onClicked: shell.defaults() }
+            Chip { text: "Undo"; enabled: shell.state.dirty; onClicked: shell.cancel() }
+            Item { Layout.fillWidth: true }
+            Chip { text: "Close"; onClicked: shell.closeSettings() }
+            Chip {
+                objectName: "save"
+                text: shell.saving ? "Saving…" : "Save"
+                enabled: !shell.state.readOnly
+                prominent: true
+                onClicked: shell.save()
+            }
+        }
+    }
+}

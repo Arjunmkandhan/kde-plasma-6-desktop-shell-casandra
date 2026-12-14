@@ -1,0 +1,22 @@
+#!/bin/bash
+# Disposable session only. The PID always belongs to this test's child.
+set -eu
+test "${WAYLAND_DISPLAY:-}" = test-casandra
+test "$HOME/run" = "$XDG_RUNTIME_DIR"
+app=${1:-build/casandra}
+for i in {1..20}; do
+    "$app" panel &
+    pid=$!
+    trap 'kill "$pid" 2>/dev/null || :' EXIT
+    for attempt in {1..100};do
+        if busctl --user --auto-start=no call io.github.casandra.Shell /Shell io.github.casandra.Shell Invoke s shell.status 2>/dev/null | grep -q panel; then break;fi
+        sleep .05
+    done
+    busctl --user --auto-start=no call io.github.casandra.Shell /Shell io.github.casandra.Shell Invoke s shell.status | grep -q panel
+    kill -KILL "$pid"
+    wait "$pid" 2>/dev/null || :
+    trap - EXIT
+    busctl --user get-property org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager count >/dev/null
+    echo "Cycle $i OK"
+done
+test ! -e "$XDG_CONFIG_HOME/casandra/config.toml"

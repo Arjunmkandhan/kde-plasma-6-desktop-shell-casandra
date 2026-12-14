@@ -1,0 +1,28 @@
+#!/bin/bash
+# Exercise layer-shell anchoring on each edge with the real client and disposable config.
+set -eu
+test "${WAYLAND_DISPLAY:-}" = test-casandra
+test "$HOME/run" = "$XDG_RUNTIME_DIR"
+test "$XDG_CONFIG_HOME" = "$HOME/config"
+app=${1:-build/casandra}
+mkdir "$XDG_CONFIG_HOME/casandra"
+for edge in top left bottom right; do
+    printf 'version = 1\nedge = "%s"\n' "$edge" >"$XDG_CONFIG_HOME/casandra/config.toml"
+    WAYLAND_DEBUG=client "$app" panel 2>"$HOME/trace" &
+    pid=$!
+    trap 'kill "$pid" 2>/dev/null || :' EXIT
+    for i in {1..150}; do
+        grep -q 'ack_configure' "$HOME/trace" && break
+        sleep .1
+    done
+    grep -E 'set_anchor\(|set_exclusive_zone\(|set_keyboard_interactivity\(|layer_surface_v1.*configure' "$HOME/trace" | tail -6
+    grep -q 'set_exclusive_zone(64)' "$HOME/trace"
+    grep -q 'set_keyboard_interactivity(0)' "$HOME/trace"
+    grep -q 'ack_configure' "$HOME/trace"
+    case "$edge" in top) mask=13;; bottom) mask=14;; left) mask=7;; right) mask=11;; esac
+    grep -q "set_anchor($mask)" "$HOME/trace"
+    "$app" disable
+    wait "$pid"
+    trap - EXIT
+done
+echo "All edges OK"

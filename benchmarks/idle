@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Measure an existing Casandra instance without polling the GPU."""
+import argparse
+import os
+import pathlib
+import time
+
+parser = argparse.ArgumentParser()
+parser.add_argument("pid", type=int)
+parser.add_argument("--seconds", type=int, default=60)
+args = parser.parse_args()
+if args.seconds < 60:
+    parser.error("allow at least 60 seconds")
+proc = pathlib.Path("/proc") / str(args.pid)
+
+def sample():
+    stat = (proc / "stat").read_text().rsplit(")", 1)[1].split()
+    if (proc / "comm").read_text().strip() != "casandra":
+        raise SystemExit("expected a Casandra process")
+    pss = next(int(line.split()[1]) for line in (proc / "smaps_rollup").read_text().splitlines()
+               if line.startswith("Pss:"))
+    return time.monotonic(), stat[19], int(stat[11]) + int(stat[12]), pss
+
+a = sample()
+time.sleep(args.seconds)
+b = sample()
+if a[1] != b[1]:
+    raise SystemExit("process changed")
+cpu = (b[2] - a[2]) / os.sysconf("SC_CLK_TCK") / (b[0] - a[0])
+print(f"elapsed={b[0]-a[0]:.2f}s PSS={a[3]}→{b[3]} KiB CPU={cpu:.3%} of one logical CPU")
