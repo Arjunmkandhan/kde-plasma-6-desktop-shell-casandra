@@ -239,3 +239,54 @@ fn legacy_layout_is_preserved_and_new_modules_start_disabled() {
     assert!(config.validate().is_err());
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn phase_three_preferences_round_trip_and_recovery_blocks_providers() {
+    let dir = std::env::temp_dir().join(format!("casandra-appearance-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let path = dir.join("config.toml");
+    let mut cfg: Config = toml::from_str("version=2").unwrap();
+    assert!(!cfg.follow_wallpaper && cfg.shortcuts.is_empty());
+    assert_eq!(cfg.picker, picker::Mode::Auto);
+    cfg.picker = picker::Mode::Local;
+    cfg.motion.quality = "full".into();
+    cfg.design.accents.insert("clock".into(), "#685555".into());
+    cfg.icon_overrides
+        .insert("org.kde.dolphin".into(), "folder".into());
+    cfg.follow_wallpaper = true;
+    cfg.shortcuts
+        .insert("wallpaper.open".into(), vec!["Meta+F8".into()]);
+    save(&path, &cfg, None).unwrap();
+    assert_eq!(load(&path).unwrap().0, cfg);
+    cfg.picker = picker::Mode::Off;
+    assert!(cfg.validate().is_err());
+    cfg.shortcuts.clear();
+    cfg.validate().unwrap();
+    for bad in [
+        "../icon.svg",
+        "https://example.invalid/icon.png",
+        "file:///tmp/image",
+        "",
+    ] {
+        cfg.icon_overrides
+            .insert("org.kde.dolphin".into(), bad.into());
+        assert!(cfg.validate().is_err());
+    }
+    let mut core = Core::default();
+    core.dispatch(Request::Init { path, safe: true }).unwrap();
+    assert!(
+        core.dispatch(Request::Picker {
+            id: "wallpaper.open".into(),
+            profile: None
+        })
+        .is_err()
+    );
+    assert!(
+        core.dispatch(Request::Palette {
+            kind: "connect".into(),
+            frame: None
+        })
+        .is_err()
+    );
+    fs::remove_dir_all(dir).unwrap();
+}

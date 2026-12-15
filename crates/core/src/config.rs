@@ -15,6 +15,7 @@ pub struct Config {
     pub version: u32,
     pub style: String,
     pub dock_mode: String,
+    pub icon_overrides: std::collections::BTreeMap<String, String>,
     pub pins: Vec<String>,
     pub shortcuts: std::collections::BTreeMap<String, Vec<String>>,
     pub follow_wallpaper: bool,
@@ -41,6 +42,7 @@ impl Default for Config {
             version: 2,
             style: "pills".into(),
             dock_mode: "always".into(),
+            icon_overrides: Default::default(),
             pins: vec![],
             shortcuts: Default::default(),
             follow_wallpaper: false,
@@ -71,6 +73,20 @@ impl Config {
         self.validate_for(builtins())
     }
     fn validate_for<'a>(&self, catalog: impl Iterator<Item = &'a str>) -> Result<()> {
+        if self.icon_overrides.len() > 50
+            || self.icon_overrides.iter().any(|(id, icon)| {
+                [id, icon].iter().any(|s| {
+                    s.is_empty()
+                        || s.len() > 192
+                        || s.starts_with('.')
+                        || !s
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || b"._-+".contains(&b))
+                })
+            })
+        {
+            return Err("Expected at most 50 named application icon overrides");
+        }
         if self.pins.len() > 50
             || self.pins.iter().any(|id| {
                 id.is_empty()

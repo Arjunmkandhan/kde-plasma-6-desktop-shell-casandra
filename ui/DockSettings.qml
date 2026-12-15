@@ -11,7 +11,13 @@ Card {
         editor.edit("pins",pins)
     }
 
-    visible: editor.matches("dock pins taskbar launch group hide application")
+    function setIcon(appId, name) {
+        const next = Object.assign({}, editor.cfg.icon_overrides)
+        if (name) next[appId] = name
+        else delete next[appId]
+        editor.edit("icon_overrides", next)
+    }
+    visible: editor.matches("dock icons pins taskbar launch group hide application")
     Title { text: "Application dock" }
     Description {
         text: editor.cfg.disabled.includes("dock") ? "Enable the dock in Widgets to manage pins." :
@@ -68,6 +74,24 @@ Card {
                     visible: group.modelData.launchable || group.modelData.pinned
                     text: group.modelData.pinned?"Unpin":"Pin"
                     onClicked: editor.edit("pins",group.modelData.pinned ? editor.cfg.pins.filter(p=>p!==group.modelData.id) : editor.cfg.pins.concat([group.modelData.id]))
+                }
+            }
+            RowLayout {
+                visible: group.modelData.pinned
+                EntryField {
+                    id: customIcon
+                    placeholderText: "Icon name from your KDE theme"
+                    text: editor.cfg.icon_overrides[group.modelData.id] || ""
+                    maximumLength: 192
+                }
+                Chip {
+                    text: "Set icon"
+                    enabled: customIcon.text.length > 0 && shell.dock.hasIcon(customIcon.text)
+                    onClicked: dockCard.setIcon(group.modelData.id, customIcon.text)
+                }
+                Chip {
+                    text: "Clear"
+                    onClicked: { dockCard.setIcon(group.modelData.id, ""); customIcon.clear() }
                 }
             }
             Flow {

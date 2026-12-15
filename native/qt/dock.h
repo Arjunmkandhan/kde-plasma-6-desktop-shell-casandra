@@ -16,6 +16,7 @@ class Dock final : public QObject {
     QString status() const { return message; }
     bool revealed() const { return show; }
     bool toggle();
+    Q_INVOKABLE bool hasIcon(const QString &name) const;
     Q_INVOKABLE void scan();
     Q_INVOKABLE QVariantList search(QString text) const;
     Q_INVOKABLE void launch(QString id, QString action);

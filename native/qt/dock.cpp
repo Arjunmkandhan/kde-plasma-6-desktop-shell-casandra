@@ -1,5 +1,6 @@
 #include <gio/gdesktopappinfo.h>
 #include "dock.h"
+#include <QIcon>
 #include <QtConcurrentRun>
 #include <QRegularExpression>
 namespace {
@@ -161,4 +162,9 @@ void Dock::launch(QString id, QString action) {
         g_object_unref(info);
     message = ok ? "" : "Application or action unavailable. Check its desktop entry.";
     emit changed();
+}
+
+bool Dock::hasIcon(const QString &name) const {
+    static const QRegularExpression safe("^[A-Za-z0-9_+-][A-Za-z0-9._+-]{0,191}$");
+    return safe.match(name).hasMatch() && QIcon::hasThemeIcon(name);
 }

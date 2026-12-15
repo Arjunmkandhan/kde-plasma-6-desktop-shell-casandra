@@ -43,9 +43,10 @@ Grid {
                 border.width: app.visualFocus||app.modelData.attention?2:0
                 border.color: tones.accent
             }
-            icon.name: modelData.icon
+            readonly property string overrideName: shell.state.config.icon_overrides[modelData.id] || ""
+            icon.name: overrideName && shell.dock.hasIcon(overrideName) ? overrideName : modelData.icon
             icon.width: tones.iconSize; icon.height: tones.iconSize; icon.color: tones.iconColor
-            text: modelData.icon ? "" : name.slice(0,1)
+            text: icon.name ? "" : name.slice(0,1)
             palette.buttonText: tones.text
             onClicked: {
                 if (!tasks.length && modelData.launchable) shell.dock.launch(modelData.id,"")

@@ -2,7 +2,11 @@
 #include <QJsonArray>
 
 QVariantMap Picker::inspect() const { return request({{"op","picker"}}).toVariantMap(); }
-QString Picker::profile(QString id) { return dispatch("wallpaper.open", id.trimmed()); }
+QString Picker::profile(QString id) {
+    if (id.trimmed().isEmpty())
+        return "error: enter a profile ID";
+    return dispatch("wallpaper.open", id.trimmed());
+}
 
 QString Picker::dispatch(QString id, QString profile) {
     if (busy())
@@ -43,6 +47,10 @@ void Picker::finish(QString result) {
 void Picker::run(QString program, QStringList args, bool probe) {
     auto child = new QProcess(this);
     worker = child;
+    connect(child, &QProcess::readyReadStandardOutput, this, [this, child] {
+        if (child->bytesAvailable() > 128)
+            finish("Unexpected SKWD version response.");
+    });
     child->setStandardErrorFile(QProcess::nullDevice());
     if (!probe)
         child->setStandardOutputFile(QProcess::nullDevice());

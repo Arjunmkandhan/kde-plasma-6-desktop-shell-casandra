@@ -28,6 +28,7 @@ static int checkPicker(Host &host, const QString &home) {
     host.preview(cfg);
     REQUIRE(host.state()["config"].toMap()["picker"] == "local");
     REQUIRE(host.Invoke("wallpaper.open").startsWith("error"));
+    REQUIRE(host.picker()->profile("").startsWith("error"));
     REQUIRE(host.Invoke("wallpaper.open --debug").startsWith("error"));
     const auto bin = home + "/.local/bin/";
     REQUIRE(QDir().mkpath(bin));
