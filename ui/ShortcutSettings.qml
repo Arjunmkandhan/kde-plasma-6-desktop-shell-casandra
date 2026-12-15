@@ -22,14 +22,15 @@ Card {
     }
     property string report: ""
     Repeater {
-        model: ["settings.open","workspaces.open","dock.toggle"]
+        model: ["settings.open","workspaces.open","dock.toggle","wallpaper.open","wallpaper.next","wallpaper.previous"]
         delegate: ColumnLayout {
             id: binding
+            enabled: !modelData.startsWith("wallpaper.") || (editor.cfg.picker !== "off" && !shell.state.readOnly)
             required property string modelData
             readonly property var keys: editor.cfg.shortcuts[modelData] || []
             Layout.fillWidth: true
             RowLayout {
-                Title { text: ({"settings.open":"Open settings","workspaces.open":"Show workspaces","dock.toggle":"Toggle dock"})[binding.modelData]; font.pixelSize: 14 }
+                Title { text: ({"settings.open":"Open settings","workspaces.open":"Show workspaces","dock.toggle":"Toggle dock","wallpaper.open":"Open wallpaper picker","wallpaper.next":"Next in playlist","wallpaper.previous":"Previous in playlist"})[binding.modelData]; font.pixelSize: 14 }
                 Item { Layout.fillWidth: true }
                 Chip { text: "Test"; onClicked: keysCard.report=shell.action(binding.modelData) }
                 Chip { text: "Reset"; onClicked: keysCard.bindKey(binding.modelData,0,"",true) }

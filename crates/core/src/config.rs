@@ -17,6 +17,7 @@ pub struct Config {
     pub dock_mode: String,
     pub pins: Vec<String>,
     pub shortcuts: std::collections::BTreeMap<String, Vec<String>>,
+    pub picker: super::picker::Mode,
     pub window_access: bool,
     pub edge: String,
     pub thickness: u32,
@@ -39,6 +40,7 @@ impl Default for Config {
             dock_mode: "always".into(),
             pins: vec![],
             shortcuts: Default::default(),
+            picker: Default::default(),
             window_access: false,
             edge: "top".into(),
             thickness: 48,
@@ -80,6 +82,11 @@ impl Config {
                 != self.pins.len()
         {
             return Err("Expected at most 50 distinct application IDs");
+        }
+        if self.picker == super::picker::Mode::Off
+            && self.shortcuts.keys().any(|id| id.starts_with("wallpaper."))
+        {
+            return Err("Enable the wallpaper picker before binding its shortcuts");
         }
         let mut seen = std::collections::HashSet::new();
         for (id, keys) in &self.shortcuts {

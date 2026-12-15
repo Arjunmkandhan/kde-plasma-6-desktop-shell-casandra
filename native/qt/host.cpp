@@ -146,6 +146,8 @@ void Host::apply(QJsonObject next) {
     viewState = next.toVariantMap();
     const auto config = snapshot["config"].toObject();
     const bool active = snapshot["desktops"].toBool();
+    if (previous["picker"] != config["picker"])
+        wall.reset();
     model.enable(active);
     feed.enable(active && config["window_access"].toBool());
     tasks.configure(active && !config["disabled"].toArray().contains("dock"),
@@ -288,6 +290,8 @@ QString Host::action(const QString &id) {
         section("workspaces");
         return settings ? "opened" : "error: settings unavailable";
     }
+    if (id.startsWith("wallpaper."))
+        return wall.dispatch(id);
     if (id == "dock.toggle") {
         return tasks.toggle() ? "toggled" : "error: dock disabled";
     }

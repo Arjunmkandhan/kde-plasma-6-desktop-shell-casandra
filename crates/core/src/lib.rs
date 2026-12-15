@@ -1,6 +1,7 @@
 //! Rust state owner. Qt serializes edits and moves disk saves to a worker.
 mod config;
 mod desktop;
+mod picker;
 mod registry;
 #[cfg(test)]
 mod tests;
@@ -15,7 +16,14 @@ use std::{
     sync::Mutex,
 };
 
-const BINDABLE: [&str; 3] = ["settings.open", "workspaces.open", "dock.toggle"];
+const BINDABLE: [&str; 6] = [
+    "settings.open",
+    "workspaces.open",
+    "dock.toggle",
+    "wallpaper.open",
+    "wallpaper.next",
+    "wallpaper.previous",
+];
 const ACTIONS: [&str; 5] = [
     "settings.open",
     "shell.disable",
@@ -24,7 +32,7 @@ const ACTIONS: [&str; 5] = [
     "dock.toggle",
 ];
 fn validate_action(name: &str) -> Result<(), &'static str> {
-    if ACTIONS.contains(&name) {
+    if ACTIONS.contains(&name) || picker::ACTIONS.contains(&name) {
         Ok(())
     } else {
         Err("Unknown action or invalid arguments")
@@ -50,6 +58,11 @@ enum Request {
         id: String,
     },
     Actions,
+    Picker {
+        #[serde(default)]
+        id: String,
+        profile: Option<String>,
+    },
     Desktops {
         snapshot: desktop::Snapshot,
     },
@@ -134,7 +147,15 @@ impl Core {
                     json!({"ok":before.checked()?.verify(&after.checked()?,&operation,&target)}),
                 );
             }
-            Request::Actions => return Ok(json!({"actions":ACTIONS})),
+            Request::Picker { id, profile } => {
+                if self.readonly || self.path.as_os_str().is_empty() {
+                    return Err("Wallpaper launcher unavailable in recovery");
+                }
+                return picker::plan(self.current.picker, &id, profile.as_deref());
+            }
+            Request::Actions => {
+                return Ok(json!({"actions":([&ACTIONS[..],picker::ACTIONS].concat())}));
+            }
             Request::Defaults => {
                 let mut defaults = Config::default();
                 if self.readonly {

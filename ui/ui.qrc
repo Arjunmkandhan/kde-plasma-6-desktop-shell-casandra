@@ -12,5 +12,6 @@
   <file>WorkspaceSettings.qml</file>
   <file>WindowSettings.qml</file>
   <file>DockSettings.qml</file>
+  <file>WallpaperSettings.qml</file>
   <file>ShortcutSettings.qml</file>
 </qresource></RCC>

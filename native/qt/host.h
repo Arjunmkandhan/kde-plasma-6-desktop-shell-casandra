@@ -2,6 +2,7 @@
 #include "desktops.h"
 #include "windows.h"
 #include "dock.h"
+#include "picker.h"
 #include "shortcuts.h"
 #include <QDateTime>
 #include <QFutureWatcher>
@@ -20,6 +21,7 @@ class Host final : public QObject {
     Q_PROPERTY(Desktops *desks READ desktops CONSTANT)
     Q_PROPERTY(WindowFeed *windows READ windows CONSTANT)
     Q_PROPERTY(Shortcuts *keys READ keys CONSTANT)
+    Q_PROPERTY(Picker *picker READ picker CONSTANT)
     Q_PROPERTY(Dock *dock READ dock CONSTANT)
     Q_PROPERTY(bool editing READ editing NOTIFY editingChanged)
     Q_PROPERTY(bool bindingsDirty READ bindingsDirty NOTIFY changed)
@@ -38,6 +40,7 @@ class Host final : public QObject {
     Desktops *desktops() { return &model; }
     WindowFeed *windows() { return &feed; }
     Shortcuts *keys() { return &bindings; }
+    Picker *picker() { return &wall; }
     Dock *dock() { return &tasks; }
     bool editing() const { return !settings.isNull(); }
     bool bindingsDirty() const { return snapshot["config"].toObject()["shortcuts"] != savedKeys; }
@@ -96,6 +99,7 @@ class Host final : public QObject {
     WindowFeed feed;
     Shortcuts bindings;
     Dock tasks;
+    Picker wall;
     QJsonValue savedKeys;
     QVariantMap rollback;
     QVariantMap viewState;

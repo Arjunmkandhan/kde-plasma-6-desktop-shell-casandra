@@ -197,6 +197,7 @@ Rectangle {
                 WorkspaceSettings { id: spacesCard; editor: root }
                 WindowSettings { id: windowsCard; editor: root }
                 DockSettings { id: dockCard; editor: root }
+                WallpaperSettings { id: wallpaperCard; editor: root }
                 ShortcutSettings { id: keysCard; editor: root }
                 Card {
                     visible: shell.items.length>0 && root.matches("system tray overflow items")
@@ -212,7 +213,7 @@ Rectangle {
                     }
                 }
                 Description {
-                    visible: !appearance.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
+                    visible: !appearance.visible && !wallpaperCard.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
                     text: "No matching settings"
                 }
             }

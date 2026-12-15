@@ -4,6 +4,8 @@
 #include <QTest>
 #include <QQuickItem>
 #include <QFile>
+#include <QDir>
+#include <algorithm>
 
 #define REQUIRE(x)                                                                                      \
     do {                                                                                                \
@@ -18,13 +20,88 @@ static QQuickView *findView(QString name) {
             return qobject_cast<QQuickView *>(w);
     return nullptr;
 }
+// Never launch a real picker or daemon from the test.
+static int checkPicker(Host &host, const QString &home) {
+    auto cfg = host.state()["config"].toMap();
+    cfg["picker"] = "local";
+    host.preview(cfg);
+    REQUIRE(host.state()["config"].toMap()["picker"] == "local");
+    REQUIRE(host.Invoke("wallpaper.open").startsWith("error"));
+    REQUIRE(host.Invoke("wallpaper.open --debug").startsWith("error"));
+    const auto bin = home + "/.local/bin/";
+    REQUIRE(QDir().mkpath(bin));
+    auto install = [&](QString name, QByteArray script) {
+        QFile file(bin + name);
+        return file.open(QIODevice::WriteOnly) && file.write("#!/bin/sh\n" + script) > 0 &&
+               file.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    };
+    const QByteArray log = "printf '%s|%s|%s|%s\\n' \"$#\" \"$1\" \"$2\" \"$3\" >> \"$HOME/received\"\n";
+    REQUIRE(install("skwd-wall-custom", log));
+    REQUIRE(install("skwd-helm", "echo outdated\n"));
+    REQUIRE(host.picker()->inspect()["controls"].toBool());
+    for (auto key : {"Return","Enter","Escape","Meta+Shift+Return","Meta+Ctrl+Return",
+                     "Meta+Shift+Enter","Meta+Ctrl+Enter","Meta+L"})
+        REQUIRE(host.keys()->check({{"wallpaper.open", QStringList{key}}}).contains("reserved"));
+    auto idle = [&]{ return !host.picker()->busy(); };
+    REQUIRE(host.Invoke("wallpaper.next") == "queued");
+    REQUIRE(QTest::qWaitFor(idle, 3000));
+    REQUIRE(host.picker()->status().contains("require"));
+    REQUIRE(install("skwd-helm", "if [ \"$1\" = --version ]; then echo skwd-helm 1.0.0-beta.29; exit; fi\n" + log));
+    QFile received(home + "/received");
+    REQUIRE(!received.exists());
+    QByteArray expected;
+    QList<qint64> times;
+    for (int i = 0; i < 20; ++i) {
+        QElapsedTimer elapsed;
+        elapsed.start();
+        REQUIRE(host.Invoke("wallpaper.open") == "dispatched");
+        times << elapsed.nsecsElapsed() / 1000;
+        expected += "0|||\n";
+        REQUIRE(QTest::qWaitFor([&]{ return received.size() >= expected.size(); }, 2000));
+    }
+    std::sort(times.begin(), times.end());
+    qInfo() << "20 picker dispatches (us), min/median/max" << times.first()
+            << (times[9] + times[10]) / 2 << times.last();
+    REQUIRE(host.Invoke("wallpaper.mixer") == "dispatched");
+    expected += "1|--mixer||\n";
+    REQUIRE(QTest::qWaitFor([&]{ return received.size() >= expected.size(); }, 2000));
+    REQUIRE(host.picker()->profile("Night sky $HOME") == "dispatched");
+    expected += "2|--profile|Night sky $HOME|\n";
+    REQUIRE(QTest::qWaitFor([&]{ return received.size() >= expected.size(); }, 2000));
+    for (auto id : {"wallpaper.settings","wallpaper.next","wallpaper.previous"}) {
+        REQUIRE(host.Invoke(id) == "queued");
+        REQUIRE(QTest::qWaitFor(idle, 3000));
+    }
+    expected += "3|ui|open|settings\n1|next||\n1|prev||\n";
+    REQUIRE(received.open(QIODevice::ReadOnly));
+    REQUIRE(received.readAll() == expected);
+    for (int i = 0; i < 100; ++i) {
+        cfg["picker"] = "off";
+        host.preview(cfg);
+        REQUIRE(host.action("wallpaper.open").startsWith("error"));
+        REQUIRE(host.action("wallpaper.next").startsWith("error"));
+        cfg["picker"] = "local";
+        host.preview(cfg);
+        REQUIRE(host.picker()->inspect().contains("location"));
+    }
+    REQUIRE(QFile::remove(bin + "skwd-wall-custom"));
+    REQUIRE(host.action("wallpaper.open").startsWith("error"));
+    host.cancel();
+    REQUIRE(!host.state()["dirty"].toBool());
+    return 0;
+}
+
 int main(int argc, char **argv) {
-    QApplication app(argc, argv);
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
+    const auto home = dir.filePath("temporary home");
+    REQUIRE(QDir().mkpath(home));
+    REQUIRE(qputenv("HOME", home.toUtf8()));
+    QApplication app(argc, argv);
     const auto path = dir.filePath("config.toml");
     auto init = request({{"op", "init"}, {"safe", false}, {"path", path}});
     Host host(false, init);
+    REQUIRE(checkPicker(host, home) == 0);
     REQUIRE(host.start());
     QTest::qWait(100);
     auto bar = findView("Preview");
@@ -37,7 +114,7 @@ int main(int argc, char **argv) {
     if (argc == 2) {
         REQUIRE(settings->grabWindow().save(QString(argv[1]) + "/settings.png"));
         REQUIRE(bar->grabWindow().save(QString(argv[1]) + "/bar.png"));
-        for (auto filter : {"workspaces", "dock", "shortcuts"}) {
+        for (auto filter : {"workspaces", "dock", "shortcuts", "wallpaper"}) {
             host.section(filter);
             QTest::qWait(100);
             REQUIRE(settings->grabWindow().save(QString(argv[1]) + "/" + filter + ".png"));
@@ -56,6 +133,12 @@ int main(int argc, char **argv) {
         }
         return false;
     };
+    host.section("wallpaper");
+    QTest::keyClick(settings, Qt::Key_F, Qt::ControlModifier);
+    REQUIRE(focusControl("picker-off"));
+    QTest::keyClick(settings, Qt::Key_Space);
+    REQUIRE(host.state()["config"].toMap()["picker"] == "off");
+    host.cancel();
     host.section("shortcuts");
     QTest::keyClick(settings, Qt::Key_F, Qt::ControlModifier);
     REQUIRE(focusControl("settings.open-0"));

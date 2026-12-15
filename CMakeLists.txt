@@ -61,7 +61,7 @@ if(CASANDRA_TESTS AND CASANDRA_TRAY)
 endif()
 
 find_package(KF6GlobalAccel REQUIRED)
-add_library(desktop STATIC native/qt/bridge.cpp native/qt/desktops.cpp native/qt/shortcuts.cpp)
+add_library(desktop STATIC native/qt/picker.cpp native/qt/bridge.cpp native/qt/desktops.cpp native/qt/shortcuts.cpp)
 add_dependencies(desktop core)
 target_link_libraries(desktop PRIVATE "${RUST_LIB}" ${CMAKE_DL_LIBS})
 target_include_directories(desktop PUBLIC native/qt)
