@@ -19,6 +19,8 @@
 extern "C" int casandra_tick(qint64, bool);
 Host::Host(bool panel, QJsonObject initial) : snapshot(initial), isPanel(panel) {
     connect(&palette, &Palette::colorsChanged, this, &Host::updateStyles);
+    savedWeather = snapshot["config"].toObject()["weather"].toObject().toVariantMap();
+    connect(&drawer, &Dashboard::changed, this, &Host::updateConsumers);
     savedKeys = snapshot["config"].toObject()["shortcuts"];
     connect(&bindings, &Shortcuts::triggered, this, [this](QString id) { action(id); });
     connect(&feed, &WindowFeed::changed, this, [this] { tasks.updateWindows(feed.list()); });
@@ -149,6 +151,20 @@ void Host::showError(QString text) {
     failure = text;
     emit errorChanged();
 }
+void Host::updateConsumers() {
+    const auto cfg = viewState["config"].toMap();
+    const auto layout = cfg["dashboard"].toMap();
+    const auto weather = cfg["weather"].toMap();
+    const auto media = cfg["media"].toMap();
+    const bool allowed = !viewState["readOnly"].toBool();
+    // Preview never sends unsaved location edits. A revoke cancels immediately.
+    const bool consent = allowed && weather["enabled"].toBool() && weather == savedWeather;
+    forecast.configure(consent ? weather : QVariantMap());
+    forecast.show(drawer.opened() && drawer.page()=="home" &&
+                  !layout["collapsed"].toStringList().contains("weather"));
+    players.configure(allowed && media["enabled"].toBool(), media["preferred"].toString());
+    players.show(drawer.opened() && drawer.page()=="media");
+}
 void Host::apply(QJsonObject next) {
     showError(next["error"].toString());
     if (!next.contains("config"))
@@ -160,6 +176,11 @@ void Host::apply(QJsonObject next) {
     snapshot = next;
     viewState = next.toVariantMap();
     const auto config = snapshot["config"].toObject();
+    if (!next["dirty"].toBool())
+        savedWeather = config["weather"].toObject().toVariantMap();
+    drawer.configure(config["dashboard"].toObject().toVariantMap(), config["edge"].toString(),
+                     config["seconds"].toBool(), !next["readOnly"].toBool() && config["media"].toObject()["enabled"].toBool());
+    updateConsumers();
     const bool active = snapshot["desktops"].toBool();
     if (previous["picker"] != config["picker"])
         wall.reset();
@@ -325,6 +346,9 @@ QString Host::action(const QString &id) {
         return "error: saving";
     if (!request({{"op", "action"}, {"id", id}}).contains("action"))
         return "error: unknown action";
+    if (id == "dashboard.toggle") return drawer.toggle();
+    if (id == "media.toggle") return drawer.toggle("media");
+    if (id.startsWith("media.")) return players.control(id.mid(6));
     if (id == "settings.open") {
         openSettings();
         return settings ? "opened" : "error: settings unavailable";

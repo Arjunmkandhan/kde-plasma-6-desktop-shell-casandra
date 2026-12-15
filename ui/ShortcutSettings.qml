@@ -22,15 +22,17 @@ Card {
     }
     property string report: ""
     Repeater {
-        model: ["settings.open","workspaces.open","dock.toggle","wallpaper.open","wallpaper.next","wallpaper.previous","motion.open","motion.toggle"]
+        model: ["settings.open","workspaces.open","dock.toggle","wallpaper.open","wallpaper.next","wallpaper.previous","motion.open","motion.toggle","dashboard.toggle","media.toggle"]
         delegate: ColumnLayout {
             id: binding
-            enabled: !modelData.startsWith("wallpaper.") || (editor.cfg.picker !== "off" && !shell.state.readOnly)
+            enabled: modelData === "media.toggle" ? editor.cfg.dashboard.enabled && editor.cfg.media.enabled && !shell.state.readOnly :
+                     modelData === "dashboard.toggle" ? editor.cfg.dashboard.enabled :
+                     !modelData.startsWith("wallpaper.") || (editor.cfg.picker !== "off" && !shell.state.readOnly)
             required property string modelData
             readonly property var keys: editor.cfg.shortcuts[modelData] || []
             Layout.fillWidth: true
             RowLayout {
-                Title { text: ({"settings.open":"Open settings","workspaces.open":"Show workspaces","dock.toggle":"Toggle dock","wallpaper.open":"Open wallpaper picker","wallpaper.next":"Next in playlist","wallpaper.previous":"Previous in playlist","motion.open":"Motion editor","motion.toggle":"Pause motion"})[binding.modelData]; font.pixelSize: 14 }
+                Title { text: ({"settings.open":"Open settings","workspaces.open":"Show workspaces","dock.toggle":"Toggle dock","wallpaper.open":"Open wallpaper picker","wallpaper.next":"Next in playlist","wallpaper.previous":"Previous in playlist","motion.open":"Motion editor","motion.toggle":"Pause motion","dashboard.toggle":"Dashboard","media.toggle":"Media drawer"})[binding.modelData]; font.pixelSize: 14 }
                 Item { Layout.fillWidth: true }
                 Chip { text: "Test"; onClicked: keysCard.report=shell.action(binding.modelData) }
                 Chip { text: "Reset"; onClicked: keysCard.bindKey(binding.modelData,0,"",true) }

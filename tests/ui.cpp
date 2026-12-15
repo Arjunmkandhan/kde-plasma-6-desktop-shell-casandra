@@ -15,6 +15,12 @@
             return 1;                                                                                   \
         }                                                                                               \
     } while (false)
+static QQuickItem *visualItem(QQuickItem *root, const QString &name) {
+    if (root->objectName() == name) return root;
+    for (auto *child : root->childItems())
+        if (auto *item = visualItem(child, name)) return item;
+    return nullptr;
+}
 static QQuickView *findView(QString name) {
     for (auto w : QApplication::topLevelWindows())
         if (w->isVisible() && w->title().contains(name))
@@ -108,6 +114,80 @@ int main(int argc, char **argv) {
     QTest::qWait(100);
     auto bar = findView("Preview");
     REQUIRE(bar);
+    for (auto side : {"left", "right", "top", "bottom"}) {
+        QRect area(-1366, 240, 960, 540);
+        REQUIRE(area.contains(Dashboard::bounds(area, QRect(-1110, 245, 300, 72), side, QSize(800, 900))));
+    }
+    REQUIRE(host.action("dashboard.toggle") == "opened");
+    QTest::qWait(240);
+    auto drawer = findView("Dashboard");
+    REQUIRE(drawer);
+    auto content = drawer->rootObject()->findChild<QQuickItem *>("dashboard-content");
+    REQUIRE(content && content->property("active").toBool());
+    auto calendar = visualItem(drawer->rootObject(), "month-card");
+    REQUIRE(calendar);
+    if (argc == 2)
+        REQUIRE(drawer->grabWindow().save(QString(argv[1]) + "/today.png"));
+    calendar->setProperty("selection", QDateTime(QDate(2024, 1, 31), QTime(12, 0)));
+    REQUIRE(QMetaObject::invokeMethod(calendar, "offset", Q_ARG(QVariant, 1)));
+    REQUIRE(calendar->property("selection").toDateTime().date() == QDate(2024, 2, 29));
+    calendar->setProperty("selection", QDateTime(QDate(2026, 12, 31), QTime(12, 0)));
+    REQUIRE(QMetaObject::invokeMethod(calendar, "move", Q_ARG(QVariant, 1)));
+    REQUIRE(calendar->property("selection").toDateTime().date() == QDate(2027, 1, 1));
+    QTest::keyClick(drawer, Qt::Key_Tab, Qt::ControlModifier);
+    REQUIRE(host.dashboard()->page() == "media");
+    QTest::qWait(200);
+    if (argc == 2)
+        REQUIRE(drawer->grabWindow().save(QString(argv[1]) + "/playback.png"));
+    QTest::keyClick(drawer, Qt::Key_Escape);
+    REQUIRE(!host.dashboard()->opened() && !content->property("active").toBool());
+    REQUIRE(host.dashboard()->toggle("workspaces") == "opened");
+    QEvent lost(QEvent::WindowDeactivate);
+    QCoreApplication::sendEvent(drawer, &lost);
+    REQUIRE(!host.dashboard()->opened());
+    auto dashboardCfg = host.state()["config"].toMap();
+    auto layout = dashboardCfg["dashboard"].toMap();
+    auto unsaved = dashboardCfg;
+    unsaved["weather"] =
+        QVariantMap{{"enabled", true}, {"label", "Example"}, {"latitude", "52.52"}, {"longitude", "13.41"}};
+    host.preview(unsaved);
+    REQUIRE(host.state()["dirty"].toBool());
+    REQUIRE(host.action("dashboard.toggle") == "opened");
+    REQUIRE(host.weather()->status().startsWith("Save"));
+    REQUIRE(host.action("dashboard.toggle") == "closed");
+    host.cancel();
+    layout["width"] = 360;
+    layout["height"] = 360;
+    layout["tabs"] = QStringList{"workspaces", "home", "media"};
+    dashboardCfg["dashboard"] = layout;
+    host.preview(dashboardCfg);
+    QElapsedTimer cycles;
+    cycles.start();
+    for (int i = 0; i < 100; ++i) {
+        REQUIRE(host.Invoke("dashboard.toggle") == "opened");
+        REQUIRE(host.dashboard()->page() == "workspaces");
+        REQUIRE(drawer->size() == QSize(360, 360));
+        host.dashboard()->select("home");
+        host.dashboard()->select("media");
+        REQUIRE(host.Invoke("dashboard.toggle") == "closed");
+        QCoreApplication::processEvents();
+    }
+    qInfo() << "100 dashboard cycles (ms)" << cycles.elapsed();
+    auto media = dashboardCfg["media"].toMap();
+    media["enabled"] = false;
+    dashboardCfg["media"] = media;
+    host.preview(dashboardCfg);
+    REQUIRE(host.action("media.toggle").startsWith("error"));
+    REQUIRE(host.action("media.next").startsWith("error"));
+    REQUIRE(host.action("dashboard.toggle") == "opened");
+    layout["enabled"] = false;
+    dashboardCfg["dashboard"] = layout;
+    host.preview(dashboardCfg);
+    REQUIRE(!host.dashboard()->opened());
+    REQUIRE(host.action("dashboard.toggle").startsWith("error"));
+    host.cancel();
+    QTest::qWait(50);
+
     REQUIRE(host.Invoke("shell.disable with args").startsWith("error"));
     REQUIRE(host.action("settings.open") == "opened");
     QTest::qWait(150);
@@ -181,7 +261,7 @@ int main(int argc, char **argv) {
     if (argc == 2) {
         REQUIRE(settings->grabWindow().save(QString(argv[1]) + "/settings.png"));
         REQUIRE(bar->grabWindow().save(QString(argv[1]) + "/bar.png"));
-        for (auto filter : {"workspaces", "dock", "shortcuts", "wallpaper", "accent", "motion"}) {
+        for (auto filter : {"workspaces", "dock", "shortcuts", "wallpaper", "accent", "motion", "dashboard", "weather", "media"}) {
             host.section(filter);
             QTest::qWait(100);
             REQUIRE(settings->grabWindow().save(QString(argv[1]) + "/" + filter + ".png"));

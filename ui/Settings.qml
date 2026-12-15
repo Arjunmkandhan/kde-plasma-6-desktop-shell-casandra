@@ -28,6 +28,11 @@ Rectangle {
     function edit(key,value) {
         const next = Object.assign({},cfg)
         next[key] = value
+        if ((key === "dashboard" || key === "media") && !value.enabled) {
+            next.shortcuts = Object.assign({}, cfg.shortcuts)
+            delete next.shortcuts["media.toggle"]
+            if (key === "dashboard") delete next.shortcuts["dashboard.toggle"]
+        }
         shell.preview(next)
     }
     function relocate(id,zone,offset) {
@@ -185,6 +190,7 @@ Rectangle {
                         }
                     }
                 }
+                DashboardSettings { id: dashboardCard; editor: root }
                 WorkspaceSettings { id: spacesCard; editor: root }
                 WindowSettings { id: windowsCard; editor: root }
                 DockSettings { id: dockCard; editor: root }
@@ -204,7 +210,7 @@ Rectangle {
                     }
                 }
                 Description {
-                    visible: !motionCard.visible && !designCard.visible && !appearance.visible && !wallpaperCard.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
+                    visible: !dashboardCard.visible && !motionCard.visible && !designCard.visible && !appearance.visible && !wallpaperCard.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
                     text: "No matching settings"
                 }
             }

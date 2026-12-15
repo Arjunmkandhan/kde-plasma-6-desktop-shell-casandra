@@ -1,4 +1,8 @@
 <RCC><qresource prefix="/">
+  <file>Dashboard.qml</file>
+  <file>MonthCard.qml</file>
+  <file>MediaCard.qml</file>
+  <file>DashboardSettings.qml</file>
   <file>Bar.qml</file>
   <file>WorkspaceStrip.qml</file>
   <file>AppStrip.qml</file>

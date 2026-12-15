@@ -2,7 +2,7 @@
 
 **14 December 2026.** Target reported as Kubuntu 26.04.1 LTS (resolute, amd64), Plasma 6.6.7, Frameworks 6.24.0, Qt 6.10.2, kernel 7.0.0-48-generic with KWin Wayland. Performance class is 16 GiB, 20 logical CPUs, Intel integrated graphics by default and RTX 3050 6 GB on demand. No assumption about refresh rate, resolution, panel location, tiler, installed paths or remaps.
 
-See [Phase 3](PHASE3.md) and [Phase 2](PHASE2.md) for runtime results and remaining limits. The interface review below is source evidence. [Phase 1](PHASE1.md) separately records an isolated KWin 6.3.6 Wayland run on Debian 13. Physical Kubuntu validation remains pending. Follow [Preflight](PREFLIGHT.md) and record observed versions and results separately. Reopen affected checks after distro or owner upgrades.
+See [T19–T21](PHASE4.md), [Phase 3](PHASE3.md) and [Phase 2](PHASE2.md) for runtime results and remaining limits. The interface review below is source evidence. [Phase 1](PHASE1.md) separately records an isolated KWin 6.3.6 Wayland run on Debian 13. Physical Kubuntu validation remains pending. Follow [Preflight](PREFLIGHT.md) and record observed versions and results separately. Reopen affected checks after distro or owner upgrades.
 
 ## Interfaces and blockers
 

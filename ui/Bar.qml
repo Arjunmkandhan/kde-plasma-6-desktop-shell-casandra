@@ -16,9 +16,13 @@ Rectangle {
     function shown(ids) {
         return ids.filter(id => cfg.disabled.indexOf(id) === -1).join(",")
     }
+    function dashboard() {
+        if (cfg.dashboard.enabled) shell.action("dashboard.toggle")
+        else open()
+    }
     function open() { shell.action("settings.open") }
     Shortcut { sequence: "Ctrl+,"; onActivated: root.open() }
-    Shortcut { sequence: "Escape"; onActivated: shell.action("shell.disable") }
+    Shortcut { sequence: "Escape"; enabled: !shell.dashboard.opened; onActivated: shell.action("shell.disable") }
     function mask() {
         shell.updateMask(Qt.rect(rail.x,rail.y,rail.width,rail.height))
     }
@@ -88,8 +92,8 @@ Rectangle {
                 height: root.unit
                 scope: "date"
                 text: Qt.formatDateTime(shell.now,root.vertical ? "dd" : root.compact ? "ddd d" : "ddd, d MMM")
-                hint: Qt.formatDateTime(shell.now, "dddd, d MMMM yyyy") + " · Settings"
-                onClicked: root.open()
+                hint: Qt.formatDateTime(shell.now, "dddd, d MMMM yyyy") + (root.cfg.dashboard.enabled ? " · Dashboard" : " · Settings")
+                onClicked: root.dashboard()
             }
         }
         Component {
@@ -101,9 +105,9 @@ Rectangle {
                 text: Qt.formatDateTime(shell.now, fmt).replace(/[: ]/g,root.vertical ? "\n" : "$&")
                 width: root.vertical ? root.unit : implicitWidth
                 height: root.vertical ? (text.split("\n").length * 19 + 14) : root.unit
-                hint: "Clock settings"
+                hint: root.cfg.dashboard.enabled ? "Dashboard" : "Clock settings"
                 prominent: true
-                onClicked: root.open()
+                onClicked: root.dashboard()
             }
         }
         Component {

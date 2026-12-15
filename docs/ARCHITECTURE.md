@@ -21,6 +21,13 @@ flowchart TD
   State --> Bridge
 ~~~
 
+## Phase 4 boundaries through T21
+
+- Rust `dashboard.rs` checks layout permutations, bounds and hidden cards. Qt `dashboard.cpp` owns the transient window and visible clock. `Dashboard.qml` shares the bar engine and loads one tab at a time. Workspace actions use the existing desktop adapter.
+- `Host::updateConsumers` derives demand from the open page, enabled features, saved location and recovery state. `weather.cpp` owns a lazy HTTPS client and a single in-memory cache. Rust `weather.rs` validates coordinates, units and observations. Only explicit Save can grant new location consent.
+- `media.cpp` watches the session bus while the Media tab is open or a transport action needs discovery. Selection and playback position live in the adapter. Rust `media.rs` checks command capability and maps the requested action to a method or property. The adapter targets the current unique bus owner and refreshes state after completion. No account or audio capture service participates.
+- [T19–T21 evidence](PHASE4.md) covers these boundaries and open acceptance checks.
+
 ## Phase 3 boundaries
 
 - Rust `picker.rs` selects the custom executable and produces fixed argument lists. Qt `picker.cpp` launches independently or runs a bounded version check and command. Disabling the launcher removes its proposed key assignments and cancels the helper. A detached owner window remains under SKWD control.

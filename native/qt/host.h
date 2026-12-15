@@ -2,6 +2,9 @@
 #include "desktops.h"
 #include "windows.h"
 #include "dock.h"
+#include "dashboard.h"
+#include "weather.h"
+#include "media.h"
 #include "picker.h"
 #include "palette.h"
 #include "shortcuts.h"
@@ -24,6 +27,9 @@ class Host final : public QObject {
     Q_PROPERTY(Shortcuts *keys READ keys CONSTANT)
     Q_PROPERTY(Palette *paletteFeed READ paletteFeed CONSTANT)
     Q_PROPERTY(Picker *picker READ picker CONSTANT)
+    Q_PROPERTY(Dashboard *dashboard READ dashboard CONSTANT)
+    Q_PROPERTY(Weather *weather READ weather CONSTANT)
+    Q_PROPERTY(Media *media READ media CONSTANT)
     Q_PROPERTY(Dock *dock READ dock CONSTANT)
     Q_PROPERTY(bool editing READ editing NOTIFY editingChanged)
     Q_PROPERTY(bool bindingsDirty READ bindingsDirty NOTIFY changed)
@@ -48,6 +54,9 @@ class Host final : public QObject {
     Shortcuts *keys() { return &bindings; }
     Palette *paletteFeed() { return &palette; }
     Picker *picker() { return &wall; }
+    Dashboard *dashboard() { return &drawer; }
+    Weather *weather() { return &forecast; }
+    Media *media() { return &players; }
     Dock *dock() { return &tasks; }
     bool editing() const { return !settings.isNull(); }
     bool bindingsDirty() const { return snapshot["config"].toObject()["shortcuts"] != savedKeys; }
@@ -129,6 +138,11 @@ class Host final : public QObject {
     bool pending = false;
     QString failure;
     QQuickView bar;
+    Weather forecast;
+    Media players;
+    Dashboard drawer{&bar};
+    QVariantMap savedWeather;
+    void updateConsumers();
     QPointer<QQuickView> settings;
     QFutureWatcher<QJsonObject> writer;
     QTimer timer;

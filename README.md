@@ -1,8 +1,8 @@
 # Casandra
 
-A Rust-first companion for KDE Plasma 6 on Wayland. The **Phase 3 developer preview** adds SKWD-Wall Custom controls, optional wallpaper colors, style presets and an animation editor to the existing bar, workspaces and dock. Plasma and KWin stay in charge. Accounts come later.
+A Rust-first companion for KDE Plasma 6 on Wayland. The **Phase 4 preview through T21** adds a dashboard, optional weather and local media controls to the existing bar, workspaces, dock and appearance tools. Plasma and KWin stay in charge. Accounts come later.
 
-[Phase 3 tests and limits](docs/PHASE3.md) · [Phase 2 tests and limitations](docs/PHASE2.md) · [Phase 1 record](docs/PHASE1.md) · [Next steps](CONTEXT.md)
+[Dashboard, weather and media tests](docs/PHASE4.md) · [Phase 3 tests and limits](docs/PHASE3.md) · [Phase 2 tests and limitations](docs/PHASE2.md) · [Phase 1 record](docs/PHASE1.md) · [Next steps](CONTEXT.md)
 
 ## Build for local preview
 
@@ -33,8 +33,16 @@ scripts/preview
 
 - Click the settings button or press **Ctrl+,** in the preview. Use **Ctrl+F** to search, **Tab** and **Space** to select controls, **Ctrl+Z** to discard unsaved changes outside search, **Ctrl+S** to save, and **Esc** to close settings. Closing settings discards unsaved changes.
 - Choose Cream, Ink or Sage, set the thickness, switch edges or move widgets between sections. Use the arrow buttons to reorder. The settings button remains available when space runs out. Tray overflow is accessible in settings.
-- Only Save writes the profile under `$XDG_CONFIG_HOME/casandra/config.toml` (default `~/.config/casandra/config.toml`). A previous profile becomes `config.bak`. Changes during panel preview affect the live reservation until canceled. No autostart or native panel migration.
+- Only Save writes the profile under `$XDG_CONFIG_HOME/casandra/config.toml` (default `~/.config/casandra/config.toml`). A previous profile becomes `config.bak` with weather settings excluded. Changes during panel preview affect the live reservation until canceled. No autostart or native panel migration.
 - For a separate panel, first save an **unused** edge in preview and close the preview. In a disposable Wayland session run `scripts/preview panel`. Edge conflicts are not detected automatically. Keep a terminal available. Avoid daily panel deployment until the physical checks pass.
+
+## Try the dashboard, weather and media
+
+Click the clock or date. **Ctrl+Tab** and **Ctrl+Shift+Tab** cycle tabs. Use **Tab** to reach the calendar, arrows to move by day or week and **Page Up/Down** to change months. Choose **Today** to resume following the date. **Esc** dismisses the drawer. In Settings, search **dashboard** to change the edge, size, first tab and card order or hide cards. With the dashboard off, the clock and date open Settings.
+
+- **Weather starts off.** Search **weather**, enter decimal latitude and longitude, choose **Use location**, then **Save**. The optional label stays local. Casandra stores the coordinates in the profile and sends them to [Open-Meteo](https://open-meteo.com/) over HTTPS when the Today tab and weather card are enabled and on display. No device location lookup. Results stay in memory for 15 minutes before refresh. Failed refreshes show the age of the last reading. **Disable and clear** cancels immediately. Save to forget the location across restarts.
+- **Media** uses local MPRIS players without a Casandra login. **Auto** follows an available playing source unless you have a saved preference. Click a source to choose it for this session. To save a preference, enter its full tooltip ID in **Media settings**, click **Prefer** and save. Use **Auto** in Settings to clear it. Available controls depend on the player. Volume applies to the player only.
+- **Shortcuts** offers `dashboard.toggle` and `media.toggle`, both unbound by default. Try `scripts/preview action media.toggle` from another terminal. The command IDs `media.play_pause`, `media.previous` and `media.next` also work with the drawer closed. A `queued` reply confirms dispatch for asynchronous processing. Check playback in the player. Casandra leaves KDE media keys alone.
 
 ## Try Phase 3
 

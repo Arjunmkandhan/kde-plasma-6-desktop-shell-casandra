@@ -1,13 +1,16 @@
 //! Rust state owner. Qt serializes edits and moves disk saves to a worker.
 mod config;
+mod dashboard;
 mod design;
 mod desktop;
+mod media;
 mod motion;
 mod palette;
 mod picker;
 mod registry;
 #[cfg(test)]
 mod tests;
+mod weather;
 
 use config::{Config, load, save};
 use registry::Registry;
@@ -19,20 +22,27 @@ use std::{
     sync::Mutex,
 };
 
-const BINDABLE: [&str; 8] = [
+const BINDABLE: [&str; 10] = [
     "settings.open",
     "workspaces.open",
     "dock.toggle",
     "wallpaper.open",
     "wallpaper.next",
     "wallpaper.previous",
+    "dashboard.toggle",
+    "media.toggle",
     "motion.open",
     "motion.toggle",
 ];
-const ACTIONS: [&str; 7] = [
+const ACTIONS: [&str; 12] = [
     "settings.open",
     "shell.disable",
     "shell.status",
+    "dashboard.toggle",
+    "media.toggle",
+    "media.play_pause",
+    "media.next",
+    "media.previous",
     "motion.open",
     "motion.toggle",
     "workspaces.open",
@@ -65,6 +75,14 @@ enum Request {
         id: String,
     },
     Actions,
+    Weather {
+        body: Value,
+    },
+    Media {
+        player: Value,
+        action: String,
+        value: Option<f64>,
+    },
     Preset {
         document: String,
     },
@@ -163,6 +181,12 @@ impl Core {
                     json!({"ok":before.checked()?.verify(&after.checked()?,&operation,&target)}),
                 );
             }
+            Request::Weather { body } => return weather::parse(body),
+            Request::Media {
+                player,
+                action,
+                value,
+            } => return media::plan(&player, &action, value),
             Request::Preset { document } => return design::parse(&document),
             Request::Colors => {
                 return Ok(self

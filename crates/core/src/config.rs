@@ -28,6 +28,9 @@ pub struct Config {
     pub military: bool,
     pub motion: super::motion::Motion,
     pub reduced_motion: bool,
+    pub dashboard: super::dashboard::Dashboard,
+    pub weather: super::weather::Weather,
+    pub media: super::media::Media,
     pub design: super::design::Design,
     pub theme: String,
     pub start: Vec<String>,
@@ -55,6 +58,9 @@ impl Default for Config {
             military: true,
             motion: Default::default(),
             reduced_motion: false,
+            dashboard: Default::default(),
+            media: Default::default(),
+            weather: Default::default(),
             design: Default::default(),
             theme: "cream".into(),
             start: vec!["session".into(), "workspaces".into()],
@@ -110,6 +116,12 @@ impl Config {
         {
             return Err("Enable the wallpaper picker before binding its shortcuts");
         }
+        if (!self.dashboard.enabled && self.shortcuts.contains_key("dashboard.toggle"))
+            || (!(self.dashboard.enabled && self.media.enabled)
+                && self.shortcuts.contains_key("media.toggle"))
+        {
+            return Err("Enable the drawer before binding its shortcut");
+        }
         let mut seen = std::collections::HashSet::new();
         for (id, keys) in &self.shortcuts {
             if !super::BINDABLE.contains(&id.as_str())
@@ -125,6 +137,9 @@ impl Config {
                 return Err("Invalid or duplicate shortcut");
             }
         }
+        self.dashboard.validate()?;
+        self.media.validate()?;
+        self.weather.validate()?;
         self.motion.validate()?;
         self.design.validate(&self.theme)?;
         if self.version != 2
@@ -282,7 +297,15 @@ fn save_for<'a>(
         if previous == raw {
             return Ok(raw);
         }
-        replace(&path.with_extension("bak"), &previous)?;
+        // Restoring a backup must never silently restore weather consent or location.
+        let mut backup: toml::Table =
+            toml::from_str(&previous).map_err(|_| "Cannot prepare profile backup")?;
+        let backup = if backup.remove("weather").is_some() {
+            toml::to_string_pretty(&backup).map_err(|_| "Cannot prepare profile backup")?
+        } else {
+            previous
+        };
+        replace(&path.with_extension("bak"), &backup)?;
     }
     replace(path, &raw)?;
     File::open(dir)
@@ -294,6 +317,33 @@ fn save_for<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn drawer_settings_round_trip_without_backing_up_consent() {
+        let dir = std::env::temp_dir().join(format!("casandra-drawer-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("config.toml");
+        let mut c = Config::default();
+        c.dashboard.tabs.reverse();
+        c.weather.enabled = true;
+        c.weather.label = "Test location".into();
+        c.weather.latitude = "52.52".into();
+        c.weather.longitude = "13.41".into();
+        c.media.preferred = "org.mpris.MediaPlayer2.example".into();
+        c.shortcuts
+            .insert("media.toggle".into(), vec!["Ctrl+Alt+U".into()]);
+        let saved = save(&path, &c, None).unwrap();
+        assert_eq!(load(&path).unwrap().0, c);
+        c.weather = Default::default();
+        save(&path, &c, Some(&saved)).unwrap();
+        let (restored, raw) = load(&path.with_extension("bak")).unwrap();
+        assert_eq!(restored, c);
+        assert!(!raw.unwrap().contains("52.52"));
+        c.media.enabled = false;
+        assert!(c.validate().is_err());
+        c.shortcuts.clear();
+        c.validate().unwrap();
+        fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn hundred_widget_profile_round_trips() {
         let dir = std::env::temp_dir().join(format!("casandra-scale-{}", std::process::id()));
