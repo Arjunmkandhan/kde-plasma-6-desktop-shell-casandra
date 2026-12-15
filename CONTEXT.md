@@ -1,13 +1,13 @@
 # Casandra · resume here
 
-**15 December 2026 · Phase 2 preview on main.** T01–T14 implemented, physical acceptance open. T15–T48 untouched. Commit directly on `main` only. No CI until after T48. Stop at the requested phase.
+**15 December 2026 · Phase 3 developer preview on main.** T01–T18 implemented. Target acceptance open. T19–T48 untouched. Commit and push only to `main`. No CI until after T48. Stop at the requested scope.
 
 ## Resume in order
 
-1. Inspect branch, status and upstream. Read [Phase 2 evidence](docs/PHASE2.md), [TASKS](TASKS.md) and [requirements](docs/REQUIREMENTS.md). The private CONTEXT brief is primary. Nexus maps to Casandra. Later owner directions take precedence.
-2. [db7588b](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/commit/db7588b0c2611c887624a9405747e35077c55d09) adds T09–T14 with schema 2. Previous layouts retain new widgets disabled until chosen. Desktop IDs and outcomes are checked in Rust. KF6 keys activate only in panel mode. Tracking is opt-in. Deletion stays native. No owner files modified.
-3. Local evidence includes 14 Rust tests, full and reduced builds, 50 real Dynamic Desktops cycles, 100 rebindings, GIO launch, virtual desktop and output moves in disposable KWin. Do [target preflight](docs/PREFLIGHT.md) separately. Recheck real remaps, owner automation, access, missing app identities, native widgets, normal and crash recovery, battery and frame pacing. No laptop deployment performed.
-4. When authorized, Phase 3 begins at T15. Inspect installed SKWD custom launcher and modes read-only before integrating. Preserve picker-local keys and confirm applied state before any palette work. Update the queue, evidence and this compact handoff at every stop. Keep personal details and logs private.
+1. Inspect branch, status and upstream. Read [Phase 3 evidence](docs/PHASE3.md), [TASKS](TASKS.md) and [requirements](docs/REQUIREMENTS.md). The private CONTEXT brief is primary. Nexus maps to Casandra. Later owner directions take precedence.
+2. [8385dad](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/commit/8385dad41bce7815df13f786e8ad1166057e4c16) includes T15–T18 and profile checks. Keep schema 2 defaults, custom picker and version-gated Helm, optional applied palette subscription, style presets, app icon overrides and motion modes. Fixed colors and unbound keys by default. [Phase 2](docs/PHASE2.md) documents desktop and key ownership.
+3. Local release checks passed 19 Rust tests and three native suites in full and reduced builds. Offscreen timing and socket tests have limits. Do [target preflight](docs/PREFLIGHT.md), the picker shortcut matrix, live SKWD event and reconnect checks, mixed-DPI, dual-output, frame and power measurements separately. No laptop deployment performed.
+4. When authorized, Phase 4 starts at T19 with the dashboard, calendar and session cards. Use existing style and motion controls. Verify focus return, click-away and resize. Update the queue, evidence and this handoff at each stop. Keep personal details and logs private.
 
 ## Keep these invariants
 

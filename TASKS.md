@@ -1,6 +1,6 @@
 # Casandra work queue
 
-**Phase 2 developer preview implemented on main.** [T01–T08](docs/PHASE1.md) and [T09–T14](docs/PHASE2.md) have local evidence. Target sign-off is open. Next verify coexistence and performance on Kubuntu. T15–T48 have not started. Keep all work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. No CI workflows, runs or dispatch until the final gate after T48.
+**Phase 3 developer preview implemented on main.** [T01–T08](docs/PHASE1.md), [T09–T14](docs/PHASE2.md) and [T15–T18](docs/PHASE3.md) have local evidence. Target sign-off remains open. T19–T48 have not started. Keep all work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. No CI workflows, runs or dispatch until the final gate after T48.
 
 [Requirements](docs/REQUIREMENTS.md) · [Delivery rules](docs/IMPLEMENTATION_PLAN.md) · [Test and benchmark protocol](docs/VERIFICATION.md)
 
@@ -48,6 +48,8 @@ T09–T14 landed in [db7588b](https://github.com/Arjunmkandhan/kde-plasma-6-desk
 | T14 | T06, T12 | `ui/modules/dock`. Pin, group, reorder, launch, focus, minimize, intelligently hide and expose window controls. | Relaunch pinned app, validate Wayland activation, attention and custom actions. Denied controls fall back to native tasks. | F + R, 50 pins, 100 windows, 100 hover/hide cycles |
 
 ### Phase 3 · Wallpaper, appearance and motion
+
+All four implementations are available. [Local results and remaining acceptance checks](docs/PHASE3.md) distinguish isolated tests from live SKWD, dual-display and performance verification. No owner software was installed or modified.
 
 | ID | Needs | Deliverable and boundary | Acceptance test | Benchmark |
 |---|---|---|---|---|

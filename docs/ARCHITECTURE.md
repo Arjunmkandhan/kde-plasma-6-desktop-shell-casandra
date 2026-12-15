@@ -21,6 +21,13 @@ flowchart TD
   State --> Bridge
 ~~~
 
+## Phase 3 boundaries
+
+- Rust `picker.rs` selects the custom executable and produces fixed argument lists. Qt `picker.cpp` launches independently or runs a bounded version check and command. Disabling the launcher removes its proposed key assignments and cancels the helper. A detached owner window remains under SKWD control.
+- Qt `palette.cpp` owns one optional, same-user local connection. Rust `palette.rs` owns request ordering, source comparison, validation and deduplication. No theme cache or private path is written by Casandra. The launcher and color subscription are separate options.
+- Rust `design.rs` resolves fixed or applied roles and contrast-safe overrides. The host publishes a shared map when it changes. `ShellColors.qml` supplies control metrics and widget-specific accents. Style import accepts only version, fixed theme and design.
+- Rust `motion.rs` bounds user preferences. `MotionTokens.qml` interpolates roles once per active window and supplies timing to controls. A session pause leaves saved preferences untouched. [Phase 3 evidence](PHASE3.md) records the decision to use translucency without capture or compositor blur.
+
 ## Phase 2 boundaries
 
 Rust validates schema 2, shortcuts by action ID, pinned identities, desktop order, selection and operation outcomes. The native modules below adapt toolkit types and services. The UI consumes the shared model and never receives arbitrary executable strings or direct protocol handles.

@@ -1,8 +1,8 @@
 # Casandra
 
-A Rust-first companion for KDE Plasma 6 on Wayland. The **Phase 2 developer preview** adds KWin workspaces, configurable global shortcuts, a grouped application dock and opt-in window controls to the bar, clock, settings and optional tray. Plasma and KWin stay in charge. SKWD color integration and accounts are future work.
+A Rust-first companion for KDE Plasma 6 on Wayland. The **Phase 3 developer preview** adds SKWD-Wall Custom controls, optional wallpaper colors, style presets and an animation editor to the existing bar, workspaces and dock. Plasma and KWin stay in charge. Accounts come later.
 
-[Phase 2 tests and limitations](docs/PHASE2.md) · [Phase 1 record](docs/PHASE1.md) · [Next steps](CONTEXT.md)
+[Phase 3 tests and limits](docs/PHASE3.md) · [Phase 2 tests and limitations](docs/PHASE2.md) · [Phase 1 record](docs/PHASE1.md) · [Next steps](CONTEXT.md)
 
 ## Build for local preview
 
@@ -35,6 +35,17 @@ scripts/preview
 - Choose Cream, Ink or Sage, set the thickness, switch edges or move widgets between sections. Use the arrow buttons to reorder. The settings button remains available when space runs out. Tray overflow is accessible in settings.
 - Only Save writes the profile under `$XDG_CONFIG_HOME/casandra/config.toml` (default `~/.config/casandra/config.toml`). A previous profile becomes `config.bak`. Changes during panel preview affect the live reservation until canceled. No autostart or native panel migration.
 - For a separate panel, first save an **unused** edge in preview and close the preview. In a disposable Wayland session run `scripts/preview panel`. Edge conflicts are not detected automatically. Keep a terminal available. Avoid daily panel deployment until the physical checks pass.
+
+## Try Phase 3
+
+Search settings with **Ctrl+F**. Changes preview immediately. **Save** stores Casandra preferences. Launching SKWD and stepping its playlist are real actions that Undo cannot reverse.
+
+- **Wallpaper** detects SKWD-Wall Custom in your home directory or the system package. Choose **Open picker** or use your existing launcher. A second invocation may toggle the running picker. The mixer and library profile controls use the custom executable. With beta.29 Helm, **Toggle settings** targets the running picker and **Previous** and **Next** step the active playlist on all outputs. Check the [shortcut matrix](docs/PHASE3.md) before applying anything.
+- **Follow SKWD** subscribes to applied colors. It works independently of the launcher preference. Select a fixed palette to disconnect. **Refresh colors** reconnects and queries the daemon. The last valid colors stay in use during a failed refresh. No changes to Plasma colors.
+- **Appearance** offers Cream, Ink, Sage, OLED and Contrast. **Customize** adjusts spacing, text, corners, icon size, tint, outlines and panel opacity. Choose an accent scope and enter a hex color. Low-contrast overrides are skipped. Copy a fixed style with **Export style**, or paste JSON and preview it with **Import style**. The preset excludes shortcuts, app identities and wallpaper history. In **Dock**, enter an installed icon name under a pinned app to override just that icon.
+- **Motion** offers Efficient, Balanced and Full. Try the animated sample, adjust duration and intensity, or disable effects individually. **Reduce motion** is persistent after saving. `motion.toggle` pauses or restores your preference for this session.
+
+With Casandra running, use `scripts/preview action wallpaper.open`, `wallpaper.mixer`, `wallpaper.settings`, `wallpaper.previous`, `wallpaper.next`, `motion.open` or `motion.toggle` as the action ID. A queued command reports its outcome in Wallpaper. The new global shortcuts start unbound.
 
 ## Try Phase 2
 
