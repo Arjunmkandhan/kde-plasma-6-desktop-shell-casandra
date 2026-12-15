@@ -1,13 +1,13 @@
 # Casandra · resume here
 
-**14 December 2026 · Phase 1 preview on main.** T01–T08 implemented with local evidence. Target acceptance open. T09–T48 untouched. The owner wants commits directly on `main` for all phases and **no CI until after T48**. Do not start Phase 2 on the Phase 1 authorization.
+**15 December 2026 · Phase 2 preview on main.** T01–T14 implemented, physical acceptance open. T15–T48 untouched. Commit directly on `main` only. No CI until after T48. Stop at the requested phase.
 
 ## Resume in order
 
-1. Check branch, status and upstream. Read [Phase 1 results](docs/PHASE1.md), [TASKS](TASKS.md) and [requirements](docs/REQUIREMENTS.md). The original private CONTEXT brief remains primary. Nexus in the brief maps to Casandra. Later owner directions take precedence.
-2. Next run [read-only preflight](docs/PREFLIGHT.md) on the actual laptop. Recheck dependencies, owners, conflicts and native baseline. Use the [windowed preview](README.md) before any unused-edge test. Record missing acceptance evidence in the Phase 1 table. Preserve both customizations. No installation or migration was performed.
-3. Local baseline used Debian 13, KWin 6.3.6 virtual Wayland and Qt 6.8.2 in isolation. [ADR 0001](docs/adr/0001-bridge.md) selects a dedicated Qt Quick host with LayerShellQt and Rust static library. Tests include Rust, both tray builds, four edges, a private SNI fixture and 20 crash cycles. Preliminary offscreen PSS was about 49–51 MiB. Physical results remain unknown.
-4. First Phase 2 item once requested and ready is T09, shortcut conflict detection and editing. Update this handoff, queue and evidence together at each stop. Keep detailed logs private.
+1. Inspect branch, status and upstream. Read [Phase 2 evidence](docs/PHASE2.md), [TASKS](TASKS.md) and [requirements](docs/REQUIREMENTS.md). The private CONTEXT brief is primary. Nexus maps to Casandra. Later owner directions take precedence.
+2. [db7588b](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/commit/db7588b0c2611c887624a9405747e35077c55d09) adds T09–T14 with schema 2. Previous layouts retain new widgets disabled until chosen. Desktop IDs and outcomes are checked in Rust. KF6 keys activate only in panel mode. Tracking is opt-in. Deletion stays native. No owner files modified.
+3. Local evidence includes 14 Rust tests, full and reduced builds, 50 real Dynamic Desktops cycles, 100 rebindings, GIO launch, virtual desktop and output moves in disposable KWin. Do [target preflight](docs/PREFLIGHT.md) separately. Recheck real remaps, owner automation, access, missing app identities, native widgets, normal and crash recovery, battery and frame pacing. No laptop deployment performed.
+4. When authorized, Phase 3 begins at T15. Inspect installed SKWD custom launcher and modes read-only before integrating. Preserve picker-local keys and confirm applied state before any palette work. Update the queue, evidence and this compact handoff at every stop. Keep personal details and logs private.
 
 ## Keep these invariants
 

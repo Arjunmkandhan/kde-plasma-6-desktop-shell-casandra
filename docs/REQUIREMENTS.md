@@ -2,7 +2,7 @@
 
 The supplied 14 December engineering brief is the primary specification. The owner's later directions set the repository, main branch, phase authorization and end-only CI. This public index preserves the feature scope and section references without publishing the private handoff. Casandra is the repository working name for the project called Nexus in that brief.
 
-P0 protects the system and enables the platform. P1 covers daily use. P2 covers richer integration and polish. P3 is optional research. Mixed priorities apply to the basic and extended features in a row. Each task ID links conceptually to its acceptance test and performance workload in [TASKS](../TASKS.md). R01–R06 have [partial Phase 1 evidence](PHASE1.md). Later verification IDs and target acceptance remain open.
+P0 protects the system and enables the platform. P1 covers daily use. P2 covers richer integration and polish. P3 is optional research. Mixed priorities apply to the basic and extended features in a row. Each task ID links conceptually to its acceptance test and performance workload in [TASKS](../TASKS.md). R01–R06 have [partial Phase 1 evidence](PHASE1.md). R03–R08 have [Phase 2 implementation and isolated evidence](PHASE2.md). Later verification IDs and physical acceptance remain open.
 
 | ID | Brief | Priority | Owner and scope | Verification IDs |
 |---|---|---|---|---|

@@ -1,8 +1,8 @@
 # Architecture and module ownership
 
-**Phase 1 and planned extensions.** Casandra is a per-session companion. Rust owns state, policy, configuration, data adapters and action validation. Qt Quick owns UI, accessibility and frame scheduling. Minimal Qt/KF6 native code handles interfaces that require a Qt host. The [bridge ADR](adr/0001-bridge.md) selects one process for Phase 1. The diagram includes future work.
+**Phase 2 and planned extensions.** Casandra is a per-session companion. Rust owns state, policy, configuration, data adapters and action validation. Qt Quick owns UI, accessibility and frame scheduling. Minimal Qt/KF6 native code handles interfaces that require a Qt host. The [bridge ADR](adr/0001-bridge.md) selects one process for Phase 1. The diagram includes future work.
 
-The running entry point is `native/qt/main.cpp`. The CLI uses QCoreApplication and the session bus. The UI uses QApplication, QQuickView and embedded QML. Rust deserializes bounded JSON commands into typed requests behind a C ABI. A revisioned snapshot includes the current layout, read-only and dirty flags, and active provider requirements. Qt schedules the next aligned timer, owns the optional SNI and DBusMenu adapter and handles Wayland geometry. Save runs through QtConcurrent. Config and compiled module manifests live under `crates/core/src`. The four built-in widgets can be disabled without losing placement. No third-party loader is active.
+The running entry point is `native/qt/main.cpp`. The CLI uses QCoreApplication and the session bus. The UI uses QApplication, QQuickView and embedded QML. Rust deserializes bounded JSON commands into typed requests behind a C ABI. A revisioned snapshot includes the current layout, read-only and dirty flags, and active provider requirements. Qt schedules the next aligned timer, owns the optional SNI and DBusMenu adapter and handles Wayland geometry. Save runs through QtConcurrent. Config and compiled module manifests live under `crates/core/src`. The six built-in widgets can be disabled without losing placement. No third-party loader is active.
 
 ~~~mermaid
 flowchart TD
@@ -20,6 +20,18 @@ flowchart TD
   Providers --> State["Snapshots and changes"]
   State --> Bridge
 ~~~
+
+## Phase 2 boundaries
+
+Rust validates schema 2, shortcuts by action ID, pinned identities, desktop order, selection and operation outcomes. The native modules below adapt toolkit types and services. The UI consumes the shared model and never receives arbitrary executable strings or direct protocol handles.
+
+| Module | Boundary |
+|---|---|
+| `shortcuts` | Capture and canonicalize Qt sequences, check live ownership, stage bindings and restore earlier bindings on failure. No remote method for changing keys. |
+| `desktops` | Coalesce D-Bus signals, discard late replies after an owner change and resnapshot on resume. Validate a fresh snapshot before dispatch. Verify after dispatch once. |
+| `windows` | Subscribe to permitted Wayland UUIDs and capability flags. Join the destination before leaving the source. Stop the subscription when disabled. |
+| `dock` | Resolve installed application IDs via GIO, group task records and launch exact desktop entry actions. No scanning during idle. |
+| `ui` | Workspace and application strips and four separate editor cards. One bar surface for now. Output movement and shared desktop state are independent of the future multi-bar layout. |
 
 ## Dependency rules
 

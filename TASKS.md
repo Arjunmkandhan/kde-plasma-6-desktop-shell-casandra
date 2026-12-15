@@ -1,6 +1,6 @@
 # Casandra work queue
 
-**Phase 1 developer preview implemented on main.** [T01–T08 evidence and pending acceptance](docs/PHASE1.md) distinguish local results from target sign-off. Next verify coexistence and performance on Kubuntu. T09–T48 have not started. Keep all work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. No CI workflows, runs or dispatch until the final gate after T48.
+**Phase 2 developer preview implemented on main.** [T01–T08](docs/PHASE1.md) and [T09–T14](docs/PHASE2.md) have local evidence. Target sign-off is open. Next verify coexistence and performance on Kubuntu. T15–T48 have not started. Keep all work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. No CI workflows, runs or dispatch until the final gate after T48.
 
 [Requirements](docs/REQUIREMENTS.md) · [Delivery rules](docs/IMPLEMENTATION_PLAN.md) · [Test and benchmark protocol](docs/VERIFICATION.md)
 
@@ -35,6 +35,8 @@ The preview implements the eight slices below. [Per-task results](docs/PHASE1.md
 | T08 | T06 | `scripts` and `cli/recovery`. Local preview, dry-run, single instance and safe disable. | Preview crash leaves native desktop usable. Dry-run writes nothing. CLI works without renderer. | S + D, 20 crash/recover cycles |
 
 ### Phase 2 · Keyboard, desktops and dock
+
+T09–T14 landed in [db7588b](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/commit/db7588b0c2611c887624a9405747e35077c55d09). [Per-task evidence and outstanding acceptance](docs/PHASE2.md) cover the tested variants and native fallbacks. Removal stays on the owner's shortcut because the remote API lacks a conditional target. Keep physical tests open.
 
 | ID | Needs | Deliverable and boundary | Acceptance test | Benchmark |
 |---|---|---|---|---|
