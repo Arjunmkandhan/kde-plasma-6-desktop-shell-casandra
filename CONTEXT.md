@@ -1,13 +1,13 @@
 # Casandra · resume here
 
-**15 December 2026 · Phase 4 preview through T21 on main.** T01–T21 implemented for local testing. Physical acceptance remains open. T22–T48 untouched. Commit and push only to `main`. No CI until after T48. Stop at the requested scope.
+**15 December 2026 · Phase 4 preview through T32 on main.** T01–T32 implemented for local testing. Physical acceptance remains open. T33–T48 untouched. Commit and push only to `main`. No CI until after T48. Stop at the requested scope.
 
 ## Resume in order
 
-1. Inspect status, branch and upstream. Read [T19–T21 evidence](docs/PHASE4.md), [TASKS](TASKS.md) and [requirements](docs/REQUIREMENTS.md). The private CONTEXT brief is primary. Nexus maps to Casandra. Later owner directions take precedence.
+1. Inspect status, branch and upstream. Read [T19–T32 evidence](docs/PHASE4.md), [TASKS](TASKS.md) and [requirements](docs/REQUIREMENTS.md). The private CONTEXT brief is primary. Nexus maps to Casandra. Later owner directions take precedence.
 2. Keep schema 2 defaults, fixed colors and unbound keys. [Phase 3](docs/PHASE3.md) covers the picker, applied palette, icons and motion. [Phase 2](docs/PHASE2.md) documents desktop and key ownership. Never publish personal data, profiles or raw logs.
-3. The clock/date opens a lazy dashboard. Weather needs a saved manual location and visible card. Never restore consent from backup. MPRIS needs no login. Local checks cover Rust, two native builds, a private five-player bus and headless VLC. [Target preflight](docs/PREFLIGHT.md), mixed-scale placement, focus, Spotify/browser, SKWD, frame pacing and hardware measurements remain open. No laptop deployment.
-4. When authorized, continue Phase 4 at **T22**. Extend the current media page with bounded artwork handling and local accents. Reject stale results after owner or track changes. Respect rights for optional lyrics and original assets. Mixer and spectrum are separate T23 and T24 tasks. Update this handoff, evidence and the queue at each stop.
+3. Dashboard supports legacy three-tab profiles plus Controls, Performance, Inbox and Launch. Weather requires a saved location. Remote art, local lyrics, output capture, history and sensors/GPU require separate saved grants. Never restore grants from backups. Keep the native notification server and audio session. The optional Pulse client uses pipewire-pulse. No accounts required.
+4. Local checks cover Rust, full and reduced Qt builds, private D-Bus fixtures, headless VLC and PulseAudio null sinks. No laptop deployment. Run [target preflight](docs/PREFLIGHT.md) and the [open checks](docs/PHASE4.md) including matched idle impact before accounts. Next planned work, **T33 only when authorized**, starts with [secure storage, consent and revocation](docs/ACCOUNTS.md). Update the handoff, evidence and queue at each stop.
 
 ## Keep these invariants
 

@@ -1,6 +1,6 @@
 # Casandra work queue
 
-**Phase 4 developer preview through T21 on main.** [T01–T08](docs/PHASE1.md), [T09–T14](docs/PHASE2.md), [T15–T18](docs/PHASE3.md) and [T19–T21](docs/PHASE4.md) have local evidence. Target sign-off remains open. T22–T48 have not started. Keep all work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. No CI workflows, runs or dispatch until the final gate after T48.
+**Phase 4 developer preview through T32 on main.** [T01–T08](docs/PHASE1.md), [T09–T14](docs/PHASE2.md), [T15–T18](docs/PHASE3.md) and [T19–T32](docs/PHASE4.md) have local evidence. Target sign-off remains open. T33–T48 have not started. Keep all work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. No CI workflows, runs or dispatch until the final gate after T48.
 
 [Requirements](docs/REQUIREMENTS.md) · [Delivery rules](docs/IMPLEMENTATION_PLAN.md) · [Test and benchmark protocol](docs/VERIFICATION.md)
 
@@ -60,7 +60,7 @@ All four implementations are available. [Local results and remaining acceptance 
 
 ### Phase 4 · Daily desktop services
 
-Only T19–T21 are implemented in this preview. [Evidence and remaining checks](docs/PHASE4.md) distinguish local tests, isolated VLC and physical Plasma acceptance. Resume at T22 when requested.
+T19–T32 are implemented for local preview. [Evidence and remaining checks](docs/PHASE4.md) separate local tests, isolated services and pending physical acceptance. The tests and benchmarks below remain the release criteria. Measure matched idle impact before starting accounts.
 
 | ID | Needs | Deliverable and boundary | Acceptance test | Benchmark |
 |---|---|---|---|---|

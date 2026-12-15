@@ -1,23 +1,25 @@
 # Casandra
 
-A Rust-first companion for KDE Plasma 6 on Wayland. The **Phase 4 preview through T21** adds a dashboard, optional weather and local media controls to the existing bar, workspaces, dock and appearance tools. Plasma and KWin stay in charge. Accounts come later.
+A Rust-first companion for KDE Plasma 6 on Wayland. The **Phase 4 preview** adds a dashboard, weather, media, desktop controls, resource readings, a notification inbox and an application launcher. Plasma and KWin stay in charge. Accounts come later.
 
-[Dashboard, weather and media tests](docs/PHASE4.md) · [Phase 3 tests and limits](docs/PHASE3.md) · [Phase 2 tests and limitations](docs/PHASE2.md) · [Phase 1 record](docs/PHASE1.md) · [Next steps](CONTEXT.md)
+[Phase 4 tests and limits](docs/PHASE4.md) · [Phase 3 tests and limits](docs/PHASE3.md) · [Phase 2 tests and limitations](docs/PHASE2.md) · [Phase 1 record](docs/PHASE1.md) · [Next steps](CONTEXT.md)
 
 ## Build for local preview
 
 Use a normal user account. Keep both customizations, the native tray and existing panels installed. Check the [target session](docs/PREFLIGHT.md) before trying panel mode. The local tests used Debian 13 and isolated KWin. Validation on Kubuntu 26.04.1 with Plasma 6.6.7 is pending.
 
-Use Rust 1.94.1 with Cargo (pinned in rust-toolchain.toml), C and C++17 compilers, CMake 3.22+, Ninja, Qt 6.8+, LayerShellQt, KF6 GlobalAccel, GIO and optionally the Plasma window protocol and dbusmenu-lxqt. Review package resolution on Kubuntu first. This simulation makes no changes.
+Use Rust 1.94.1 with Cargo (pinned in rust-toolchain.toml), C and C++17 compilers, CMake 3.22+, Ninja, Qt 6.8+, LayerShellQt, KF6 GlobalAccel, GIO and optionally the Plasma window protocol, libpulse and dbusmenu-lxqt. Review package resolution on Kubuntu first. This simulation makes no changes.
 
 ~~~bash
 apt install --simulate build-essential cmake ninja-build pkg-config \
   qt6-base-dev qt6-declarative-dev qt6-wayland libkf6globalaccel-dev \
-  libglib2.0-dev libwayland-dev libwayland-bin plasma-wayland-protocols \
+  libglib2.0-dev libpulse-dev pipewire-bin libwayland-dev libwayland-bin plasma-wayland-protocols \
   liblayershellqtinterface-dev layer-shell-qt libdbusmenu-lxqt0-dev \
   qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
   qml6-module-qtquick-window qml6-module-qtquick-layouts qml6-module-qtqml-workerscript
 ~~~
+
+The mixer and visualizer use the Pulse protocol on the existing PipeWire session with WirePlumber and pipewire-pulse. The optional client needs `libpulse-mainloop-glib` at build time and Qt's GLib event dispatcher. To leave it out use `-DCASANDRA_AUDIO=OFF`. Plasma audio settings remain available. The privacy page uses `pw-dump` from pipewire-bin when installed. Keep the current audio server.
 
 To omit the window protocol and keep pinning and launching, add `-DCASANDRA_WINDOWS=OFF`. If the optional menu library is unavailable, omit it and add `-DCASANDRA_TRAY=OFF` to the CMake configuration. Debian 13 names its optional development package `libdbusmenu-lxqt-dev`. With dependencies installed, run from the repository root. The first build needs a populated Cargo cache or network access for the locked crates.
 
@@ -33,7 +35,7 @@ scripts/preview
 
 - Click the settings button or press **Ctrl+,** in the preview. Use **Ctrl+F** to search, **Tab** and **Space** to select controls, **Ctrl+Z** to discard unsaved changes outside search, **Ctrl+S** to save, and **Esc** to close settings. Closing settings discards unsaved changes.
 - Choose Cream, Ink or Sage, set the thickness, switch edges or move widgets between sections. Use the arrow buttons to reorder. The settings button remains available when space runs out. Tray overflow is accessible in settings.
-- Only Save writes the profile under `$XDG_CONFIG_HOME/casandra/config.toml` (default `~/.config/casandra/config.toml`). A previous profile becomes `config.bak` with weather settings excluded. Changes during panel preview affect the live reservation until canceled. No autostart or native panel migration.
+- Save and the launcher favorite star write the profile under `$XDG_CONFIG_HOME/casandra/config.toml` (default `~/.config/casandra/config.toml`). A previous profile becomes `config.bak` with weather and optional service grants excluded. Changes during panel preview affect the live reservation until canceled. No autostart or native panel migration.
 - For a separate panel, first save an **unused** edge in preview and close the preview. In a disposable Wayland session run `scripts/preview panel`. Edge conflicts are not detected automatically. Keep a terminal available. Avoid daily panel deployment until the physical checks pass.
 
 ## Try the dashboard, weather and media
@@ -43,6 +45,17 @@ Click the clock or date. **Ctrl+Tab** and **Ctrl+Shift+Tab** cycle tabs. Use **T
 - **Weather starts off.** Search **weather**, enter decimal latitude and longitude, choose **Use location**, then **Save**. The optional label stays local. Casandra stores the coordinates in the profile and sends them to [Open-Meteo](https://open-meteo.com/) over HTTPS when the Today tab and weather card are enabled and on display. No device location lookup. Results stay in memory for 15 minutes before refresh. Failed refreshes show the age of the last reading. **Disable and clear** cancels immediately. Save to forget the location across restarts.
 - **Media** uses local MPRIS players without a Casandra login. **Auto** follows an available playing source unless you have a saved preference. Click a source to choose it for this session. To save a preference, enter its full tooltip ID in **Media settings**, click **Prefer** and save. Use **Auto** in Settings to clear it. Available controls depend on the player. Volume applies to the player only.
 - **Shortcuts** offers `dashboard.toggle` and `media.toggle`, both unbound by default. Try `scripts/preview action media.toggle` from another terminal. The command IDs `media.play_pause`, `media.previous` and `media.next` also work with the drawer closed. A `queued` reply confirms dispatch for asynchronous processing. Check playback in the player. Casandra leaves KDE media keys alone.
+
+## Daily desktop services
+
+Click the clock, then choose a tab. Search **services** in Settings to turn each provider on or off. Remote artwork, local lyrics, output capture, notification history, temperature and GPU counters start off and require Save. Disabling a permission stops its use during preview. Save to keep the change.
+
+- **Media** shows available local covers. For lyrics you have permission to use, place a UTF-8 file named `Artist - Title.txt` under `$XDG_DATA_HOME/casandra/lyrics/` (usually `~/.local/share/casandra/lyrics/`). Match the player's artist and title exactly. The optional visualizer captures the entire default output, including other applications. Pause playback or leave Media to stop it.
+- **Controls** has Audio, Network, Bluetooth, Display, Power and Privacy. Use Plasma settings for new networks, credentials, pairing and display layout. Some controls can disconnect devices or suspend the session. Select a confirmation a second time within four seconds to proceed. Privacy shows only sources visible to PipeWire. An empty list gives no assurance that capture is inactive.
+- **Performance** samples while open. Wait for a second reading for rates. Unsupported or suspended GPUs can show unavailable.
+- **Inbox** uses Plasma for notifications and Do Not Disturb. Optional local history includes private text and starts with new events. Locking clears it. Clearing local history leaves Plasma's own history intact.
+- **Launch** searches by name, category or workspace. Use arrows and Enter, star an app to save it, or type `>` for Casandra commands. Finish editing settings before starring apps. KRunner remains available for its existing plugins.
+- Optional actions `controls.toggle`, `notifications.toggle` and `launcher.toggle` start unbound. Try `scripts/preview action launcher.toggle` while preview is running. See [provider limits and verification](docs/PHASE4.md#daily-services--t22t32).
 
 ## Try Phase 3
 

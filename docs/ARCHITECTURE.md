@@ -21,12 +21,15 @@ flowchart TD
   State --> Bridge
 ~~~
 
-## Phase 4 boundaries through T21
+## Phase 4 boundaries through T32
 
 - Rust `dashboard.rs` checks layout permutations, bounds and hidden cards. Qt `dashboard.cpp` owns the transient window and visible clock. `Dashboard.qml` shares the bar engine and loads one tab at a time. Workspace actions use the existing desktop adapter.
 - `Host::updateConsumers` derives demand from the open page, enabled features, saved location and recovery state. `weather.cpp` owns a lazy HTTPS client and a single in-memory cache. Rust `weather.rs` validates coordinates, units and observations. Only explicit Save can grant new location consent.
 - `media.cpp` watches the session bus while the Media tab is open or a transport action needs discovery. Selection and playback position live in the adapter. Rust `media.rs` checks command capability and maps the requested action to a method or property. The adapter targets the current unique bus owner and refreshes state after completion. No account or audio capture service participates.
-- [T19–T21 evidence](PHASE4.md) covers these boundaries and open acceptance checks.
+- Rust `services.rs` validates per-provider settings and computes the visualizer. Rust `metrics.rs` owns the shared sampler. `art.cpp` discards superseded track data. `sound.cpp` owns an optional Pulse connection while the mixer or verified output monitor needs it.
+- `services.cpp` scopes signal subscriptions, the PipeWire observer and workers to the selected page. `providers.cpp` associates controls with native calls from the latest snapshot. Leaving a page drops stale results. A request already accepted by the OS may still take effect.
+- `notices.cpp` watches lock state for capture and optional history, verifies the notification sender and retains bounded events in memory. The launcher uses its own instance of the GIO catalog in `dock.cpp` so it can run with the dock disabled.
+- [T19–T32 evidence](PHASE4.md) covers these boundaries and open acceptance checks.
 
 ## Phase 3 boundaries
 
