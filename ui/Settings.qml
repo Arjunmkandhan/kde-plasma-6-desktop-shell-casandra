@@ -31,7 +31,19 @@ Rectangle {
         if ((key === "dashboard" || key === "media") && !value.enabled) {
             next.shortcuts = Object.assign({}, cfg.shortcuts)
             delete next.shortcuts["media.toggle"]
+            if (key === "dashboard") {
+                delete next.shortcuts["launcher.toggle"]
+                delete next.shortcuts["controls.toggle"]
+                delete next.shortcuts["notifications.toggle"]
+            }
             if (key === "dashboard") delete next.shortcuts["dashboard.toggle"]
+        }
+        if(key === "services"){
+            next.shortcuts=Object.assign({},cfg.shortcuts)
+            for (const feature of ["launcher","notifications"])
+                if(value.disabled.includes(feature))delete next.shortcuts[feature+".toggle"]
+            if(["audio","network","bluetooth","display","power","privacy"].every(f=>value.disabled.includes(f)))
+                delete next.shortcuts["controls.toggle"]
         }
         shell.preview(next)
     }
@@ -190,6 +202,7 @@ Rectangle {
                         }
                     }
                 }
+                ServiceSettings { id: serviceCard; editor: root }
                 DashboardSettings { id: dashboardCard; editor: root }
                 WorkspaceSettings { id: spacesCard; editor: root }
                 WindowSettings { id: windowsCard; editor: root }
@@ -210,7 +223,7 @@ Rectangle {
                     }
                 }
                 Description {
-                    visible: !dashboardCard.visible && !motionCard.visible && !designCard.visible && !appearance.visible && !wallpaperCard.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
+                    visible: !serviceCard.visible && !dashboardCard.visible && !motionCard.visible && !designCard.visible && !appearance.visible && !wallpaperCard.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
                     text: "No matching settings"
                 }
             }

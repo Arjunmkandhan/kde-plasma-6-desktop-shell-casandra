@@ -7,8 +7,9 @@ Rectangle {
     ShellColors { id: colors }
     readonly property var drawer: shell.dashboard
     readonly property var cfg: shell.state.config
-    readonly property var tabs: cfg.dashboard.tabs.filter(t => t !== "media" || (cfg.media.enabled && !shell.state.readOnly))
-    readonly property var names: ({home:"Today",media:"Media",workspaces:"Workspaces"})
+    readonly property var tabs: (cfg.dashboard.tabs.length===3 ? cfg.dashboard.tabs.concat(shell.extraTabs) : cfg.dashboard.tabs)
+        .filter(t=>t==="home" || t==="workspaces" || (t==="media" && cfg.media.enabled && !shell.state.readOnly) || shell.extraTabs.includes(t))
+    readonly property var names: ({home:"Today",media:"Media",workspaces:"Workspaces",controls:"Controls",metrics:"Performance",notifications:"Inbox",launcher:"Launch"})
     color: colors.canvas
     radius: colors.radius + 4
     border.color: colors.line
@@ -70,7 +71,16 @@ Rectangle {
                 objectName: "dashboard-content"
                 active: root.drawer.opened
                 width: viewport.availableWidth - 8
-                sourceComponent: root.drawer.page === "workspaces" ? spaces : root.drawer.page === "media" ? media : home
+                sourceComponent: {
+                    switch(root.drawer.page){
+                        case "workspaces": return spaces
+                        case "media": return media
+                        case "controls": case "metrics": return controls
+                        case "notifications": return inbox
+                        case "launcher": return launcher
+                        default: return home
+                    }
+                }
                 onLoaded: { viewport.contentItem.contentY = 0; intro.restart() }
                 ParallelAnimation {
                     id: intro
@@ -110,6 +120,9 @@ Rectangle {
         }
     }
     Component { id: calendar; MonthCard {} }
+    Component { id: controls; Controls {} }
+    Component { id: inbox; Notices {} }
+    Component { id: launcher; Launcher {} }
     Component { id: media; MediaCard {} }
     Component {
         id: sessionCard

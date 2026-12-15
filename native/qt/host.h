@@ -1,13 +1,17 @@
 #pragma once
-#include "desktops.h"
-#include "windows.h"
-#include "dock.h"
+#include "art.h"
 #include "dashboard.h"
-#include "weather.h"
+#include "desktops.h"
+#include "dock.h"
 #include "media.h"
-#include "picker.h"
+#include "notices.h"
 #include "palette.h"
+#include "picker.h"
+#include "services.h"
 #include "shortcuts.h"
+#include "sound.h"
+#include "weather.h"
+#include "windows.h"
 #include <QDateTime>
 #include <QFutureWatcher>
 #include <QJsonObject>
@@ -27,6 +31,14 @@ class Host final : public QObject {
     Q_PROPERTY(Shortcuts *keys READ keys CONSTANT)
     Q_PROPERTY(Palette *paletteFeed READ paletteFeed CONSTANT)
     Q_PROPERTY(Picker *picker READ picker CONSTANT)
+    Q_PROPERTY(Dock *launcher READ launcher CONSTANT)
+    Q_PROPERTY(Artwork *art READ art CONSTANT)
+    Q_PROPERTY(Sound *sound READ sound CONSTANT)
+    Q_PROPERTY(Services *services READ services CONSTANT)
+    Q_PROPERTY(Notices *notices READ notices CONSTANT)
+    Q_PROPERTY(QStringList extraTabs READ extraTabs NOTIFY changed)
+    Q_PROPERTY(QString controlPage READ controlPage NOTIFY controlChanged)
+    Q_PROPERTY(QStringList actionIds READ actionIds CONSTANT)
     Q_PROPERTY(Dashboard *dashboard READ dashboard CONSTANT)
     Q_PROPERTY(Weather *weather READ weather CONSTANT)
     Q_PROPERTY(Media *media READ media CONSTANT)
@@ -54,6 +66,18 @@ class Host final : public QObject {
     Shortcuts *keys() { return &bindings; }
     Palette *paletteFeed() { return &palette; }
     Picker *picker() { return &wall; }
+    Dock *launcher() { return &apps; }
+    Notices *notices() { return &inbox; }
+    Artwork *art() { return &cover; }
+    Sound *sound() { return &audio; }
+    Services *services() { return &systemPage; }
+    QStringList extraTabs() const { return extra; }
+    QString controlPage() const { return control; }
+    QStringList actionIds() const {
+        return request({{"op", "actions"}})["actions"].toVariant().toStringList();
+    }
+    Q_INVOKABLE void chooseControl(QString id);
+    Q_INVOKABLE void favorite(QString id);
     Dashboard *dashboard() { return &drawer; }
     Weather *weather() { return &forecast; }
     Media *media() { return &players; }
@@ -100,6 +124,7 @@ class Host final : public QObject {
   public slots:
     Q_SCRIPTABLE QString Invoke(const QString &id);
   signals:
+    void controlChanged();
     void motionChanged();
     void designChanged();
     void tokensChanged();
@@ -140,6 +165,16 @@ class Host final : public QObject {
     QQuickView bar;
     Weather forecast;
     Media players;
+    bool searching = false;
+    Dock apps;
+    Services systemPage;
+    Sound audio;
+    Artwork cover;
+    Notices inbox;
+    QVariantMap savedServices;
+    QStringList extra;
+    QString control;
+    void syncPlayback();
     Dashboard drawer{&bar};
     QVariantMap savedWeather;
     void updateConsumers();

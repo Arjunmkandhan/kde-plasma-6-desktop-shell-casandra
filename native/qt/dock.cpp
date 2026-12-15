@@ -32,10 +32,12 @@ QVariantMap applications() {
                                    {"name", QString::fromUtf8(label)}};
             g_free(label);
         }
-        result[id] = QVariantMap{{"id", id},
-                                 {"name", QString::fromUtf8(g_app_info_get_display_name(app))},
-                                 {"icon", icon},
-                                 {"actions", actions}};
+        result[id] = QVariantMap{
+            {"id", id},
+            {"name", QString::fromUtf8(g_app_info_get_display_name(app))},
+            {"icon", icon},
+            {"categories", QString::fromUtf8(g_desktop_app_info_get_categories(info)).left(200)},
+            {"actions", actions}};
     }
     g_list_free_full(apps, g_object_unref);
     return result;
@@ -142,11 +144,11 @@ void Dock::rebuild() {
     }
     emit changed();
 }
-void Dock::launch(QString id, QString action) {
+bool Dock::launch(QString id, QString action) {
     if (id.isEmpty() || id != normalize(id))
-        return;
+        return false;
     if (id != "io.github.Arjunmkandhan.DynamicDesktops" && (!active || !catalog.contains(id)))
-        return;
+        return false;
     auto info = g_desktop_app_info_new((id + ".desktop").toUtf8().constData());
     bool ok = false;
     if (info && !g_desktop_app_info_get_is_hidden(info)) {
@@ -161,10 +163,60 @@ void Dock::launch(QString id, QString action) {
     if (info)
         g_object_unref(info);
     message = ok ? "" : "Application or action unavailable. Check its desktop entry.";
+    if (ok) {
+        recent.removeAll(id);
+        recent.prepend(id);
+        if (recent.size() > 12)
+            recent.removeLast();
+    }
     emit changed();
+    return ok;
 }
 
 bool Dock::hasIcon(const QString &name) const {
     static const QRegularExpression safe("^[A-Za-z0-9_+-][A-Za-z0-9._+-]{0,191}$");
     return safe.match(name).hasMatch() && QIcon::hasThemeIcon(name);
+}
+
+QVariantList Dock::find(QString query) const {
+    return rank(catalog, query, pins, recent);
+}
+QVariantList Dock::rank(const QVariantMap &catalog, QString query, const QStringList &favorites,
+                        const QStringList &recent) {
+    query = query.trimmed().toCaseFolded().left(96);
+    QMultiMap<int, QString> best;
+    for (auto it = catalog.cbegin(); it != catalog.cend(); ++it) {
+        const auto entry = it.value().toMap();
+        const auto title = entry["name"].toString().toCaseFolded();
+        int score = 0;
+        if (!query.isEmpty()) {
+            if (title.startsWith(query))
+                score = 0;
+            else if (title.contains(query))
+                score = 5;
+            else if (it.key().contains(query, Qt::CaseInsensitive) ||
+                     entry["categories"].toString().contains(query, Qt::CaseInsensitive))
+                score = 10;
+            else {
+                int i = 0;
+                for (auto ch : title)
+                    if (ch == query[i] && ++i == query.size())
+                        break;
+                if (i != query.size())
+                    continue;
+                score = 20;
+            }
+        }
+        if (favorites.contains(it.key()))
+            score -= 30;
+        else if (recent.contains(it.key()))
+            score -= 15 - recent.indexOf(it.key());
+        best.insert(score, it.key());
+        if (best.size() > 24)
+            best.erase(std::prev(best.end()));
+    }
+    QVariantList out;
+    for (const auto &id : best)
+        out.append(catalog[id]);
+    return out;
 }

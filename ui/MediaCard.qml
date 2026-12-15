@@ -52,6 +52,7 @@ Card {
         visible: !!card.player.id
         Layout.fillWidth: true
         spacing: 10
+        NowPlaying {}
         Title {
             Layout.fillWidth: true
             wrapMode: Text.Wrap

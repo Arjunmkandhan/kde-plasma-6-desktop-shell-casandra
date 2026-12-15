@@ -161,6 +161,37 @@ int main(int argc, char **argv) {
     layout["tabs"] = QStringList{"workspaces", "home", "media"};
     dashboardCfg["dashboard"] = layout;
     host.preview(dashboardCfg);
+    for (auto tab : {"controls", "metrics", "notifications", "launcher"}) {
+        REQUIRE(host.dashboard()->toggle(tab) == "opened");
+        QTest::qWait(160);
+        REQUIRE(content->property("item").value<QObject *>());
+        if (QString(tab) == "controls") {
+            for (auto control : {"network", "bluetooth", "display", "power", "privacy", "audio"}) {
+                host.chooseControl(control);
+                QTest::qWait(70);
+                REQUIRE(host.controlPage() == control);
+            }
+        }
+        if (QString(tab) == "launcher") {
+            auto search = visualItem(drawer->rootObject(), "launch-query");
+            REQUIRE(search);
+            search->setProperty("text", "> dashboard");
+            QTest::keyClick(drawer, Qt::Key_Down);
+        }
+        if (argc == 2)
+            REQUIRE(drawer->grabWindow().save(QString(argv[1]) + "/" + tab + ".png"));
+        host.dashboard()->dismiss();
+    }
+    auto minimal = dashboardCfg;
+    auto prefs = minimal["services"].toMap();
+    prefs["disabled"] = QStringList{"art",   "audio",   "network", "bluetooth",     "display",
+                                    "power", "privacy", "metrics", "notifications", "launcher"};
+    minimal["services"] = prefs;
+    host.preview(minimal);
+    REQUIRE(host.extraTabs().isEmpty());
+    for (auto id : {"launcher.toggle", "controls.toggle", "notifications.toggle"})
+        REQUIRE(host.action(id).startsWith("error"));
+    host.preview(dashboardCfg);
     QElapsedTimer cycles;
     cycles.start();
     for (int i = 0; i < 100; ++i) {
@@ -261,7 +292,8 @@ int main(int argc, char **argv) {
     if (argc == 2) {
         REQUIRE(settings->grabWindow().save(QString(argv[1]) + "/settings.png"));
         REQUIRE(bar->grabWindow().save(QString(argv[1]) + "/bar.png"));
-        for (auto filter : {"workspaces", "dock", "shortcuts", "wallpaper", "accent", "motion", "dashboard", "weather", "media"}) {
+        for (auto filter : {"workspaces", "dock", "shortcuts", "wallpaper", "accent", "motion", "dashboard",
+                            "weather", "media", "services"}) {
             host.section(filter);
             QTest::qWait(100);
             REQUIRE(settings->grabWindow().save(QString(argv[1]) + "/" + filter + ".png"));

@@ -18,8 +18,11 @@ class Dock final : public QObject {
     bool toggle();
     Q_INVOKABLE bool hasIcon(const QString &name) const;
     Q_INVOKABLE void scan();
+    Q_INVOKABLE QVariantList find(QString query) const;
+    static QVariantList rank(const QVariantMap &catalog, QString query, const QStringList &favorites,
+                             const QStringList &recent);
     Q_INVOKABLE QVariantList search(QString text) const;
-    Q_INVOKABLE void launch(QString id, QString action);
+    Q_INVOKABLE bool launch(QString id, QString action);
   signals:
     void changed();
 
@@ -27,7 +30,7 @@ class Dock final : public QObject {
     void rebuild();
     bool active = false, show = false;
     QString message;
-    QStringList pins;
+    QStringList pins, recent;
     QVariantList windows, entries;
     QVariantMap catalog;
     QFutureWatcher<QVariantMap> loader;

@@ -19,6 +19,10 @@
 extern "C" int casandra_tick(qint64, bool);
 Host::Host(bool panel, QJsonObject initial) : snapshot(initial), isPanel(panel) {
     connect(&palette, &Palette::colorsChanged, this, &Host::updateStyles);
+    savedServices = snapshot["config"].toObject()["services"].toObject().toVariantMap();
+    connect(&players, &Media::changed, this, &Host::syncPlayback);
+    connect(&inbox, &Notices::lockChanged, this, &Host::syncPlayback);
+    connect(&systemPage, &Services::handoff, &drawer, &Dashboard::dismiss);
     savedWeather = snapshot["config"].toObject()["weather"].toObject().toVariantMap();
     connect(&drawer, &Dashboard::changed, this, &Host::updateConsumers);
     savedKeys = snapshot["config"].toObject()["shortcuts"];
@@ -42,6 +46,8 @@ Host::Host(bool panel, QJsonObject initial) : snapshot(initial), isPanel(panel) 
     });
 }
 Host::~Host() {
+    inbox.disconnect(this);
+    players.disconnect(this);
     writer.waitForFinished();
     delete settings.data();
 }
@@ -164,6 +170,36 @@ void Host::updateConsumers() {
                   !layout["collapsed"].toStringList().contains("weather"));
     players.configure(allowed && media["enabled"].toBool(), media["preferred"].toString());
     players.show(drawer.opened() && drawer.page()=="media");
+    const auto prefs = cfg["services"].toMap();
+    const auto off = prefs["disabled"].toStringList();
+    const auto visible = allowed && drawer.opened() ? drawer.page() : QString();
+    if (off.contains(control) || control.isEmpty()) {
+        control.clear();
+        for (QString id : {"audio", "network", "bluetooth", "display", "power", "privacy"})
+            if (!off.contains(id)) {
+                control = id;
+                break;
+            }
+        emit controlChanged();
+    }
+    auto effective = prefs;
+    for (auto k : {"gpu", "sensors"})
+        effective[k] = prefs[k].toBool() && savedServices[k].toBool();
+    systemPage.select(visible == "controls" ? control : visible, allowed ? effective : QVariantMap{});
+    const bool launcherOpen = visible == "launcher";
+    if (launcherOpen != searching) {
+        searching = launcherOpen;
+        apps.configure(launcherOpen, prefs["favorites"].toStringList());
+        if (launcherOpen && prefs["favorites"].toStringList().isEmpty())
+            apps.scan();
+    } else if (launcherOpen)
+        apps.configure(true, prefs["favorites"].toStringList());
+    const bool history = allowed && layout["enabled"].toBool() && !off.contains("notifications") &&
+                         prefs["history"].toBool() && savedServices["history"].toBool();
+    const bool visualize = visible == "media" && !off.contains("audio") && prefs["spectrum"] != "off" &&
+                           prefs["spectrum"] == savedServices["spectrum"];
+    inbox.configure(history, visualize, prefs["retention"].toInt());
+    syncPlayback();
 }
 void Host::apply(QJsonObject next) {
     showError(next["error"].toString());
@@ -178,8 +214,31 @@ void Host::apply(QJsonObject next) {
     const auto config = snapshot["config"].toObject();
     if (!next["dirty"].toBool())
         savedWeather = config["weather"].toObject().toVariantMap();
-    drawer.configure(config["dashboard"].toObject().toVariantMap(), config["edge"].toString(),
-                     config["seconds"].toBool(), !next["readOnly"].toBool() && config["media"].toObject()["enabled"].toBool());
+    const auto prefs = config["services"].toObject().toVariantMap();
+    if (!next["dirty"].toBool())
+        savedServices = prefs;
+    const auto off = prefs["disabled"].toStringList();
+    extra.clear();
+    if (!next["readOnly"].toBool()) {
+        for (QString id : {"audio", "network", "bluetooth", "display", "power", "privacy"})
+            if (!off.contains(id)) {
+                extra.append("controls");
+                break;
+            }
+        for (QString id : {"metrics", "notifications", "launcher"})
+            if (!off.contains(id))
+                extra.append(id);
+    }
+    auto layout = config["dashboard"].toObject().toVariantMap();
+    auto order = layout["tabs"].toStringList();
+    if (order.size() == 3)
+        order.append(extra);
+    order.removeIf([&](const QString &id) {
+        return !QStringList{"home", "media", "workspaces"}.contains(id) && !extra.contains(id);
+    });
+    layout["tabs"] = order;
+    drawer.configure(layout, config["edge"].toString(), config["seconds"].toBool(),
+                     !next["readOnly"].toBool() && config["media"].toObject()["enabled"].toBool());
     updateConsumers();
     const bool active = snapshot["desktops"].toBool();
     if (previous["picker"] != config["picker"])
@@ -347,6 +406,8 @@ QString Host::action(const QString &id) {
     if (!request({{"op", "action"}, {"id", id}}).contains("action"))
         return "error: unknown action";
     if (id == "dashboard.toggle") return drawer.toggle();
+    if (id == "launcher.toggle" || id == "controls.toggle" || id == "notifications.toggle")
+        return drawer.toggle(id.section('.', 0, 0));
     if (id == "media.toggle") return drawer.toggle("media");
     if (id.startsWith("media.")) return players.control(id.mid(6));
     if (id == "settings.open") {
@@ -397,4 +458,42 @@ void Host::trayAction(const QString &id, bool menu) {
     if (tray)
         tray->activate(id, menu);
 #endif
+}
+
+void Host::chooseControl(QString id) {
+    if (!QStringList{"audio", "network", "bluetooth", "display", "power", "privacy"}.contains(id))
+        return;
+    control = id;
+    updateConsumers();
+    emit controlChanged();
+}
+void Host::syncPlayback() {
+    auto prefs = viewState["config"].toMap()["services"].toMap();
+    const auto disabled = prefs["disabled"].toStringList();
+    const auto page = drawer.opened() && !viewState["readOnly"].toBool() ? drawer.page() : QString();
+    auto track = page == "media" ? players.current() : QVariantMap();
+    cover.select(disabled.contains("art") ? QVariantMap{} : track,
+                 prefs["remote_art"].toBool() && savedServices["remote_art"].toBool(),
+                 prefs["lyrics"].toBool() && savedServices["lyrics"].toBool());
+    const bool capture = inbox.unlocked() && !disabled.contains("audio") &&
+                         track["PlaybackStatus"] == "Playing" &&
+                         prefs["spectrum"] == savedServices["spectrum"];
+    audio.configure(page == "controls" && control == "audio",
+                    capture ? prefs["spectrum"].toString() : "off");
+}
+void Host::favorite(QString id) {
+    if (snapshot["dirty"].toBool() || pending || snapshot["readOnly"].toBool()) {
+        showError("Finish editing settings first.");
+        return;
+    }
+    auto config = viewState["config"].toMap();
+    auto services = config["services"].toMap();
+    auto pins = services["favorites"].toStringList();
+    if (!pins.removeAll(id))
+        pins.append(id);
+    services["favorites"] = pins;
+    config["services"] = services;
+    preview(config);
+    if (snapshot["dirty"].toBool())
+        save();
 }

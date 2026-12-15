@@ -5,8 +5,10 @@ import QtQuick.Controls.Basic
 ColumnLayout {
     id: panel
     required property var editor
-    readonly property var layout: editor.cfg.dashboard
-    readonly property var names: ({home:"Today",media:"Media",workspaces:"Workspaces",calendar:"Calendar",session:"Session",weather:"Weather"})
+    readonly property var layout: editor.cfg.dashboard.tabs.length===3 ?
+        Object.assign({},editor.cfg.dashboard,{tabs:editor.cfg.dashboard.tabs.concat(["controls","metrics","notifications","launcher"])}) :
+        editor.cfg.dashboard
+    readonly property var names: ({home:"Today",media:"Media",workspaces:"Workspaces",calendar:"Calendar",session:"Session",weather:"Weather",controls:"Controls",metrics:"Performance",notifications:"Inbox",launcher:"Launch"})
     Layout.fillWidth: true
     readonly property bool showLayout: editor.matches("dashboard calendar session cards tabs drawer placement size collapse")
     readonly property bool showWeather: editor.matches("weather forecast location coordinates dashboard")

@@ -30,6 +30,7 @@ pub struct Config {
     pub reduced_motion: bool,
     pub dashboard: super::dashboard::Dashboard,
     pub weather: super::weather::Weather,
+    pub services: super::services::Services,
     pub media: super::media::Media,
     pub design: super::design::Design,
     pub theme: String,
@@ -59,6 +60,7 @@ impl Default for Config {
             motion: Default::default(),
             reduced_motion: false,
             dashboard: Default::default(),
+            services: Default::default(),
             media: Default::default(),
             weather: Default::default(),
             design: Default::default(),
@@ -135,6 +137,30 @@ impl Config {
                 })
             {
                 return Err("Invalid or duplicate shortcut");
+            }
+        }
+        self.services.validate()?;
+        for (id, module) in [
+            ("launcher.toggle", "launcher"),
+            ("notifications.toggle", "notifications"),
+            ("controls.toggle", "controls"),
+        ] {
+            let disabled = if module == "controls" {
+                [
+                    "audio",
+                    "network",
+                    "bluetooth",
+                    "display",
+                    "power",
+                    "privacy",
+                ]
+                .iter()
+                .all(|m| self.services.disabled.iter().any(|s| s == m))
+            } else {
+                self.services.disabled.iter().any(|s| s == module)
+            };
+            if self.shortcuts.contains_key(id) && (!self.dashboard.enabled || disabled) {
+                return Err("Enable the module before binding its shortcut");
             }
         }
         self.dashboard.validate()?;
@@ -300,7 +326,24 @@ fn save_for<'a>(
         // Restoring a backup must never silently restore weather consent or location.
         let mut backup: toml::Table =
             toml::from_str(&previous).map_err(|_| "Cannot prepare profile backup")?;
-        let backup = if backup.remove("weather").is_some() {
+        let weather = backup.remove("weather").is_some();
+        let services = backup
+            .get_mut("services")
+            .and_then(toml::Value::as_table_mut);
+        let changed = services.is_some();
+        if let Some(options) = services {
+            for id in [
+                "history",
+                "remote_art",
+                "lyrics",
+                "spectrum",
+                "sensors",
+                "gpu",
+            ] {
+                options.remove(id);
+            }
+        }
+        let backup = if weather || changed {
             toml::to_string_pretty(&backup).map_err(|_| "Cannot prepare profile backup")?
         } else {
             previous
@@ -324,6 +367,10 @@ mod tests {
         let path = dir.join("config.toml");
         let mut c = Config::default();
         c.dashboard.tabs.reverse();
+        c.services.spectrum = "linear".into();
+        c.services.history = true;
+        c.services.remote_art = true;
+        c.services.favorites.push("org.example.Editor".into());
         c.weather.enabled = true;
         c.weather.label = "Test location".into();
         c.weather.latitude = "52.52".into();
@@ -334,6 +381,9 @@ mod tests {
         let saved = save(&path, &c, None).unwrap();
         assert_eq!(load(&path).unwrap().0, c);
         c.weather = Default::default();
+        c.services.spectrum = "off".into();
+        c.services.history = false;
+        c.services.remote_art = false;
         save(&path, &c, Some(&saved)).unwrap();
         let (restored, raw) = load(&path.with_extension("bak")).unwrap();
         assert_eq!(restored, c);

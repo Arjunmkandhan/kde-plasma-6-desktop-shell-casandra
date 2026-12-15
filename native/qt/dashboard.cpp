@@ -42,7 +42,7 @@ void Dashboard::configure(const QVariantMap &options, QString side, bool showSec
         dismiss();
         return;
     }
-    if (!allowMedia && current == "media")
+    if ((!allowMedia && current == "media") || !layout["tabs"].toStringList().contains(current))
         select("home");
     arrange();
     tick();

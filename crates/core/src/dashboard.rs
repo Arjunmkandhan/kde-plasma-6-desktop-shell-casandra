@@ -11,7 +11,15 @@ pub struct Dashboard {
     pub cards: Vec<String>,
     pub collapsed: Vec<String>,
 }
-const TABS: [&str; 3] = ["home", "media", "workspaces"];
+const TABS: [&str; 7] = [
+    "home",
+    "media",
+    "workspaces",
+    "controls",
+    "metrics",
+    "notifications",
+    "launcher",
+];
 const CARDS: [&str; 3] = ["calendar", "session", "weather"];
 impl Default for Dashboard {
     fn default() -> Self {
@@ -41,8 +49,11 @@ impl Dashboard {
                 self.placement.as_str(),
                 "auto" | "top" | "bottom" | "left" | "right"
             )
-            || self.tabs.len() != TABS.len()
-            || !unique(&self.tabs, &TABS)
+            || match self.tabs.len() {
+                3 => !unique(&self.tabs, &TABS[..3]),
+                7 => !unique(&self.tabs, &TABS),
+                _ => true,
+            }
             || self.cards.len() != CARDS.len()
             || !unique(&self.cards, &CARDS)
             || !unique(&self.collapsed, &CARDS)

@@ -47,6 +47,9 @@ QVariantMap normalize(const QVariantMap &raw) {
     out["title"] = meta.value("xesam:title").toString().left(256);
     out["artist"] = meta.value("xesam:artist").toStringList().mid(0, 8).join(", ").left(256);
     out["album"] = meta.value("xesam:album").toString().left(256);
+    auto url = meta.value("mpris:artUrl").toString();
+    if (url.size() <= 2048)
+        out["art"] = url;
     const auto track = meta.value("mpris:trackid").value<QDBusObjectPath>().path();
     if (track.size() <= 1024 && track != "/org/mpris/MediaPlayer2/TrackList/NoTrack")
         out["track"] = track;
@@ -258,6 +261,7 @@ QVariantMap Media::current() const {
     auto data = it->data;
     data["id"] = active;
     data["icon"] = it->icon;
+    data["version"] = it->version;
     return data;
 }
 double Media::position() const {

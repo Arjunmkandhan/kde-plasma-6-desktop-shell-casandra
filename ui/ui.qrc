@@ -2,6 +2,12 @@
   <file>Dashboard.qml</file>
   <file>MonthCard.qml</file>
   <file>MediaCard.qml</file>
+  <file>NowPlaying.qml</file>
+  <file>Controls.qml</file>
+  <file>Mixer.qml</file>
+  <file>Notices.qml</file>
+  <file>Launcher.qml</file>
+  <file>ServiceSettings.qml</file>
   <file>DashboardSettings.qml</file>
   <file>Bar.qml</file>
   <file>WorkspaceStrip.qml</file>
