@@ -7,6 +7,8 @@
 #include <QJsonDocument>
 #include <QQuickItem>
 #include <QQmlContext>
+#include <QQmlComponent>
+#include <QQmlEngine>
 #include <QScreen>
 #include <QMenu>
 #include <QtConcurrentRun>
@@ -41,6 +43,20 @@ Host::~Host() {
     writer.waitForFinished();
     delete settings.data();
 }
+bool Host::loadView(QQuickView *view, const QString &url) {
+    auto context = view->rootContext();
+    context->setContextProperty("shell", this);
+    QQmlComponent component(view->engine(), QUrl("qrc:/MotionTokens.qml"));
+    auto controller = component.create(context);
+    if (!controller) {
+        qWarning() << component.errors();
+        return false;
+    }
+    controller->setParent(view->engine());
+    context->setContextProperty("motionTokens", controller);
+    view->setSource(QUrl(url));
+    return view->rootObject();
+}
 bool Host::start() {
     bar.setTitle(isPanel ? "Casandra" : "Casandra · Preview");
     bar.setResizeMode(QQuickView::SizeRootObjectToView);
@@ -61,9 +77,7 @@ bool Host::start() {
         arrange();
     });
     apply(snapshot);
-    bar.rootContext()->setContextProperty("shell", this);
-    bar.setSource(QUrl("qrc:/Bar.qml"));
-    if (!bar.rootObject())
+    if (!loadView(&bar, "qrc:/Bar.qml"))
         return false;
     arrange();
     bar.show();
@@ -149,6 +163,10 @@ void Host::apply(QJsonObject next) {
     const bool active = snapshot["desktops"].toBool();
     if (previous["picker"] != config["picker"])
         wall.reset();
+    if (first || previous["motion"] != config["motion"]) {
+        transitions = config["motion"].toObject().toVariantMap();
+        emit motionChanged();
+    }
     if (first || previous["design"] != config["design"]) {
         appearance = config["design"].toObject().toVariantMap();
         emit designChanged();
@@ -250,9 +268,7 @@ void Host::openSettings() {
         settings->setResizeMode(QQuickView::SizeRootObjectToView);
         settings->setMinimumSize({390, 380});
         settings->resize(QSize(620, 680).boundedTo(settings->screen()->availableSize() - QSize(32, 64)));
-        settings->rootContext()->setContextProperty("shell", this);
-        settings->setSource(QUrl("qrc:/Settings.qml"));
-        if (!settings->rootObject()) {
+        if (!loadView(settings, "qrc:/Settings.qml")) {
             delete settings.data();
             showError("Unable to open settings");
             return;
@@ -312,6 +328,15 @@ QString Host::action(const QString &id) {
     if (id == "settings.open") {
         openSettings();
         return settings ? "opened" : "error: settings unavailable";
+    }
+    if (id == "motion.open") {
+        section("motion");
+        return settings ? "opened" : "error: settings unavailable";
+    }
+    if (id == "motion.toggle") {
+        paused = !paused;
+        emit motionChanged();
+        return paused ? "motion paused" : "motion preference restored";
     }
     if (id == "workspaces.open") {
         section("workspaces");

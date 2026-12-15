@@ -3,6 +3,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QQuickItem>
+#include <QQmlContext>
 #include <QFile>
 #include <QDir>
 #include <algorithm>
@@ -111,6 +112,51 @@ int main(int argc, char **argv) {
     QTest::qWait(150);
     auto settings = findView("Settings");
     REQUIRE(settings);
+    REQUIRE(host.action("motion.open") == "opened");
+    auto motion = settings->rootContext()->contextProperty("motionTokens").value<QObject *>();
+    auto pill = settings->rootObject()->findChild<QQuickItem *>("motion-pill");
+    auto trigger = settings->rootObject()->findChild<QQuickItem *>("try-motion");
+    REQUIRE(motion && pill && trigger && trigger->isVisible());
+    for (QString quality : {"efficient","balanced","full"}) {
+        auto cfg = host.state()["config"].toMap();
+        auto prefs = cfg["motion"].toMap();
+        prefs["quality"] = quality;
+        prefs["easing"] = "spring";
+        prefs["duration"] = 80;
+        cfg["motion"] = prefs;
+        host.preview(cfg);
+        REQUIRE((motion->property("panels").toInt() == 0) == (quality == "efficient"));
+        REQUIRE(pill->width() == 40);
+        QElapsedTimer elapsed;
+        elapsed.start();
+        for (int i = 0; i < 100; ++i) {
+            REQUIRE(QMetaObject::invokeMethod(trigger,"clicked"));
+            QTest::qWait(3);
+        }
+        REQUIRE(QTest::qWaitFor([&] { return qAbs(pill->width() - 40) < 0.01; }, 1200));
+        qInfo() << quality << "100 motion reversals including waits (ms)" << elapsed.elapsed();
+        REQUIRE(QMetaObject::invokeMethod(trigger,"clicked"));
+        REQUIRE(QTest::qWaitFor([&] { return pill->width() > 100; }, 1200));
+        REQUIRE(QMetaObject::invokeMethod(trigger,"clicked"));
+        QTest::qWait(150);
+        REQUIRE(qAbs(pill->width() - 40) < 0.01);
+        cfg["theme"] = "sage";
+        host.preview(cfg);
+        REQUIRE(motion->property("running").toBool() == (quality != "efficient"));
+        REQUIRE(host.action("motion.toggle") == "motion paused");
+        REQUIRE(!motion->property("running").toBool());
+        REQUIRE(motion->property("duration").toInt() == 0);
+        REQUIRE(host.action("motion.toggle") == "motion preference restored");
+        cfg["reduced_motion"] = true;
+        host.preview(cfg);
+        REQUIRE(motion->property("duration").toInt() == 0);
+        REQUIRE(QMetaObject::invokeMethod(trigger,"clicked"));
+        REQUIRE(pill->width() > 100);
+        REQUIRE(QMetaObject::invokeMethod(trigger,"clicked"));
+        REQUIRE(pill->width() == 40);
+        host.cancel();
+    }
+    host.section("");
     auto firstColors = host.tokens();
     host.importStyle(R"({"version":1,"theme":"ink","design":{"radius":99}})");
     REQUIRE(!host.error().isEmpty() && host.tokens() == firstColors);
@@ -134,7 +180,7 @@ int main(int argc, char **argv) {
     if (argc == 2) {
         REQUIRE(settings->grabWindow().save(QString(argv[1]) + "/settings.png"));
         REQUIRE(bar->grabWindow().save(QString(argv[1]) + "/bar.png"));
-        for (auto filter : {"workspaces", "dock", "shortcuts", "wallpaper", "accent"}) {
+        for (auto filter : {"workspaces", "dock", "shortcuts", "wallpaper", "accent", "motion"}) {
             host.section(filter);
             QTest::qWait(100);
             REQUIRE(settings->grabWindow().save(QString(argv[1]) + "/" + filter + ".png"));

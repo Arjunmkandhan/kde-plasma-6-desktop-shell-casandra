@@ -9,6 +9,26 @@ Button {
     property string hint: ""
     ShellColors { id: colors; scope: button.scope }
     focusPolicy: Qt.StrongFocus
+    scale: down && motionTokens.controls ? 1 - 0.06 * motionTokens.intensity : 1
+    Behavior on scale { NumberAnimation { duration: motionTokens.controls; easing.type: motionTokens.movement } }
+    onPressed: if (motionTokens.full && motionTokens.controls) pulse.active = true
+    Loader {
+        id: pulse
+        active: false
+        anchors.fill: parent
+        sourceComponent: Rectangle {
+            id: ripple
+            radius: height / 2
+            color: button.prominent ? colors.surface : colors.accent
+            opacity: 0
+            ParallelAnimation {
+                running: true
+                NumberAnimation { target: ripple; property: "scale"; from: 0.35; to: 1; duration: motionTokens.controls }
+                NumberAnimation { target: ripple; property: "opacity"; from: 0.35 * motionTokens.intensity; to: 0; duration: motionTokens.controls }
+                onStopped: pulse.active = false
+            }
+        }
+    }
     padding: 3
     implicitHeight: colors.target
     implicitWidth: Math.max(32, label.implicitWidth + 24)
@@ -33,6 +53,6 @@ Button {
         color: button.prominent ? colors.accent : button.selected || button.hovered || button.down ? colors.tint : colors.surface
         border.width: button.visualFocus ? 2 : 0
         border.color: button.prominent ? colors.text : colors.accent
-        Behavior on color { ColorAnimation { duration: colors.speed } }
+
     }
 }

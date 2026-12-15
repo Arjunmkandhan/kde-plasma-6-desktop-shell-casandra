@@ -2,6 +2,7 @@
 mod config;
 mod design;
 mod desktop;
+mod motion;
 mod palette;
 mod picker;
 mod registry;
@@ -18,18 +19,22 @@ use std::{
     sync::Mutex,
 };
 
-const BINDABLE: [&str; 6] = [
+const BINDABLE: [&str; 8] = [
     "settings.open",
     "workspaces.open",
     "dock.toggle",
     "wallpaper.open",
     "wallpaper.next",
     "wallpaper.previous",
+    "motion.open",
+    "motion.toggle",
 ];
-const ACTIONS: [&str; 5] = [
+const ACTIONS: [&str; 7] = [
     "settings.open",
     "shell.disable",
     "shell.status",
+    "motion.open",
+    "motion.toggle",
     "workspaces.open",
     "dock.toggle",
 ];

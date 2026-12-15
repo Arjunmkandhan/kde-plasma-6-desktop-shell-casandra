@@ -4,6 +4,8 @@
   <file>AppStrip.qml</file>
   <file>Settings.qml</file>
   <file>DesignSettings.qml</file>
+  <file>MotionSettings.qml</file>
+  <file>MotionTokens.qml</file>
   <file>ShellColors.qml</file>
   <file>Chip.qml</file>
   <file>EntryField.qml</file>

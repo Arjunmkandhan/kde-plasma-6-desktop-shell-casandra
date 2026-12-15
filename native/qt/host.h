@@ -28,9 +28,11 @@ class Host final : public QObject {
     Q_PROPERTY(bool editing READ editing NOTIFY editingChanged)
     Q_PROPERTY(bool bindingsDirty READ bindingsDirty NOTIFY changed)
     Q_PROPERTY(QVariantMap widgets READ widgets CONSTANT)
+    Q_PROPERTY(QVariantMap motion READ motion NOTIFY motionChanged)
     Q_PROPERTY(QVariantMap design READ design NOTIFY designChanged)
     Q_PROPERTY(QVariantMap tokens READ tokens NOTIFY tokensChanged)
     Q_PROPERTY(QString theme READ theme NOTIFY colorsChanged)
+    Q_PROPERTY(bool motionPaused READ motionPaused NOTIFY motionChanged)
     Q_PROPERTY(bool reducedMotion READ reducedMotion NOTIFY colorsChanged)
     Q_PROPERTY(QVariantMap state READ state NOTIFY changed)
     Q_PROPERTY(QDateTime now READ now NOTIFY clockChanged)
@@ -57,10 +59,12 @@ class Host final : public QObject {
     bool start();
     QVariantMap widgets() const { return snapshot["widgets"].toObject().toVariantMap(); }
     QVariantMap state() const { return viewState; }
+    QVariantMap motion() const { return transitions; }
     QVariantMap design() const { return appearance; }
     QVariantMap tokens() const { return styles; }
     Q_INVOKABLE void importStyle(QString document);
     QString theme() const { return snapshot["config"].toObject()["theme"].toString(); }
+    bool motionPaused() const { return paused; }
     bool reducedMotion() const { return snapshot["config"].toObject()["reduced_motion"].toBool(); }
     QDateTime now() const { return current; }
     bool panel() const { return isPanel; }
@@ -87,6 +91,7 @@ class Host final : public QObject {
   public slots:
     Q_SCRIPTABLE QString Invoke(const QString &id);
   signals:
+    void motionChanged();
     void designChanged();
     void tokensChanged();
     void colorsChanged();
@@ -105,7 +110,8 @@ class Host final : public QObject {
     void openSettings();
     void showError(QString);
     void updateStyles();
-    QVariantMap styles, appearance;
+    bool loadView(QQuickView *view, const QString &url);
+    QVariantMap styles, appearance, transitions;
     void persist();
     Desktops model;
     WindowFeed feed;
@@ -119,6 +125,7 @@ class Host final : public QObject {
     QJsonObject snapshot;
     QDateTime current;
     bool isPanel;
+    bool paused = false;
     bool pending = false;
     QString failure;
     QQuickView bar;

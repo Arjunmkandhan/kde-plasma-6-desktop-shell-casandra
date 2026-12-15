@@ -7,7 +7,8 @@
 #include <QSet>
 static const QString component = "io.github.casandra.Shell";
 static const QStringList allowed = {"settings.open", "workspaces.open", "dock.toggle",
-                                    "wallpaper.open", "wallpaper.next", "wallpaper.previous"};
+                                    "wallpaper.open", "wallpaper.next", "wallpaper.previous",
+                                    "motion.open", "motion.toggle"};
 static bool available() {
     auto bus = QDBusConnection::sessionBus();
     return bus.isConnected() && bus.interface()->isServiceRegistered("org.kde.kglobalaccel").value();

@@ -45,7 +45,8 @@ Grid {
                 height: indicator.current&&strip.style==="pills"&&strip.vertical?25:9
                 radius: 5
                 color: indicator.current?tones.accent:tones.line
-                Behavior on width { NumberAnimation { duration: tones.speed } }
+                Behavior on width { NumberAnimation { duration: motionTokens.indicators; easing.type: motionTokens.movement } }
+                Behavior on height { NumberAnimation { duration: motionTokens.indicators; easing.type: motionTokens.movement } }
             }
             Rectangle {
                 visible: !indicator.dot&&!strip.mini&&indicator.tasks.length>0

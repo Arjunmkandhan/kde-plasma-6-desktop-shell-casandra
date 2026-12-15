@@ -15,6 +15,14 @@ Grid {
     spacing: 3
     ShellColors { id: tones; scope: "dock" }
     HoverHandler { id: hover }
+    move: Transition {
+        enabled: motionTokens.dock > 0
+        NumberAnimation { properties: "x,y"; duration: motionTokens.dock; easing.type: motionTokens.curve }
+    }
+    add: Transition {
+        enabled: motionTokens.dock > 0
+        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: motionTokens.dock }
+    }
     Repeater {
         model: strip.expanded ? strip.entries.slice(0,strip.limit) : []
         delegate: Button {
@@ -27,8 +35,8 @@ Grid {
             ToolTip.visible: hovered && !drag.active
             ToolTip.text: name.replace(/&/g,"&amp;").replace(/</g,"&lt;")
             ToolTip.delay: 350
-            scale: hovered && tones.speed ? 1.09 : 1
-            Behavior on scale { NumberAnimation {duration: tones.speed} }
+            scale: hovered && motionTokens.dock ? 1 + 0.14 * motionTokens.intensity : 1
+            Behavior on scale { NumberAnimation { duration: motionTokens.dock; easing.type: motionTokens.movement } }
             background: Rectangle {
                 radius: Math.min(12,tones.radius)
                 color: app.modelData.active || app.hovered ? tones.tint : tones.surface

@@ -36,7 +36,7 @@ Rectangle {
         onXChanged: Qt.callLater(root.mask)
         onYChanged: Qt.callLater(root.mask)
         Component.onCompleted: Qt.callLater(root.mask)
-        Behavior on color { ColorAnimation { duration: colors.speed } }
+        Behavior on radius { NumberAnimation { duration: motionTokens.panels; easing.type: motionTokens.curve } }
         Component { id: workspaces; WorkspaceStrip { vertical: root.vertical; unit: root.unit; limit: root.compact ? 2 : 5 } }
         Component { id: dock; AppStrip { vertical: root.vertical; unit: root.unit; limit: root.compact ? 2 : 5 } }
         component Zone: Grid {
@@ -44,6 +44,19 @@ Rectangle {
             required property string ids
             columns: root.vertical ? 1 : 10
             spacing: Math.round(colors.gap * 0.4)
+            move: Transition {
+                enabled: motionTokens.panels > 0
+                NumberAnimation { properties: "x,y"; duration: motionTokens.panels; easing.type: motionTokens.curve }
+            }
+            add: Transition {
+                id: arrivals
+                enabled: motionTokens.full && motionTokens.panels > 0
+                SequentialAnimation {
+                    PropertyAction { property: "opacity"; value: 0 }
+                    PauseAnimation { duration: 18 * Math.max(0, arrivals.ViewTransition.index) }
+                    NumberAnimation { property: "opacity"; to: 1; duration: motionTokens.panels }
+                }
+            }
             Repeater {
                 model: zone.ids.length ? zone.ids.split(",") : []
                 delegate: Loader {

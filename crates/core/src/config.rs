@@ -25,6 +25,7 @@ pub struct Config {
     pub floating: bool,
     pub seconds: bool,
     pub military: bool,
+    pub motion: super::motion::Motion,
     pub reduced_motion: bool,
     pub design: super::design::Design,
     pub theme: String,
@@ -50,6 +51,7 @@ impl Default for Config {
             floating: true,
             seconds: false,
             military: true,
+            motion: Default::default(),
             reduced_motion: false,
             design: Default::default(),
             theme: "cream".into(),
@@ -107,6 +109,7 @@ impl Config {
                 return Err("Invalid or duplicate shortcut");
             }
         }
+        self.motion.validate()?;
         self.design.validate(&self.theme)?;
         if self.version != 2
             || !matches!(

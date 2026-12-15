@@ -98,7 +98,7 @@ Rectangle {
                 DesignSettings { id: designCard; editor: root }
                 Card {
                     id: appearance
-                    visible: root.matches("bar position appearance motion floating edge top bottom left right size thickness")
+                    visible: root.matches("bar position appearance floating edge top bottom left right size thickness")
                     Title { text: "Bar placement" }
                     RowLayout {
                         Repeater {
@@ -123,9 +123,10 @@ Rectangle {
                     }
                     RowLayout {
                         Chip { text: "Floating"; selected: root.cfg.floating; onClicked: root.edit("floating",!selected) }
-                        Chip { text: "Reduce motion"; selected: root.cfg.reduced_motion; onClicked: root.edit("reduced_motion",!selected) }
+
                     }
                 }
+                MotionSettings { id: motionCard; editor: root }
                 Card {
                     visible: root.matches("clock time 24 hour seconds")
                     Title { text: "Clock" }
@@ -203,7 +204,7 @@ Rectangle {
                     }
                 }
                 Description {
-                    visible: !designCard.visible && !appearance.visible && !wallpaperCard.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
+                    visible: !motionCard.visible && !designCard.visible && !appearance.visible && !wallpaperCard.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
                     text: "No matching settings"
                 }
             }
