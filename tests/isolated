@@ -6,10 +6,23 @@ trap 'rm -rf -- "$sandbox"' EXIT
 export HOME=$sandbox XDG_CONFIG_HOME=$sandbox/config XDG_DATA_HOME=$sandbox/data
 export XDG_CACHE_HOME=$sandbox/cache XDG_RUNTIME_DIR=$sandbox/run XDG_STATE_HOME=$sandbox/state
 mkdir -m 700 "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME"
+outputs=1
+if test -n "${CASANDRA_TEST_OWNER_DIR:-}"; then
+    # Only the caller's reviewed, unpacked owner bundle in an isolated test user.
+    test -f "$CASANDRA_TEST_OWNER_DIR/contents/code/main.js"
+    mkdir -p "$XDG_DATA_HOME/kwin/scripts" "$XDG_DATA_HOME/applications"
+    cp -r "$CASANDRA_TEST_OWNER_DIR" "$XDG_DATA_HOME/kwin/scripts/dynamicdesktops"
+    printf '[Plugins]\ndynamicdesktopsEnabled=true\n[Script-dynamicdesktops]\nDynamicMode=false\n' >"$XDG_CONFIG_HOME/kwinrc"
+    client=$(realpath "${CASANDRA_TEST_BUILD:-build}/window-test")
+    test -x "$client"
+    printf '[Desktop Entry]\nType=Application\nName=Window test\nExec="%s" --client\nActions=Another;\nX-KDE-Wayland-Interfaces=org_kde_plasma_window_management\n\n[Desktop Action Another]\nName=Another window\nExec="%s" --client\n' "$client" "$client" >"$XDG_DATA_HOME/applications/window-test.desktop"
+    outputs=2
+fi
+export outputs
 unset WAYLAND_DISPLAY WAYLAND_SOCKET DISPLAY SESSION_MANAGER DBUS_SESSION_BUS_ADDRESS
 export LIBGL_ALWAYS_SOFTWARE=1 XDG_SESSION_TYPE=wayland
 dbus-run-session -- bash -eu -c '
-kwin_wayland --virtual --width 1280 --height 800 --no-kactivities --socket test-casandra >"$HOME/kwin.log" 2>&1 &
+kwin_wayland --virtual --output-count "$outputs" --width 1280 --height 800 --no-kactivities --socket test-casandra >"$HOME/kwin.log" 2>&1 &
 compositor=$!
 trap "kill $compositor 2>/dev/null || true; wait $compositor || true" EXIT
 export WAYLAND_DISPLAY=test-casandra

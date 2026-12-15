@@ -13,6 +13,11 @@ const LIMIT: u64 = 64 * 1024;
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub version: u32,
+    pub style: String,
+    pub dock_mode: String,
+    pub pins: Vec<String>,
+    pub shortcuts: std::collections::BTreeMap<String, Vec<String>>,
+    pub window_access: bool,
     pub edge: String,
     pub thickness: u32,
     pub floating: bool,
@@ -29,7 +34,12 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            version: 1,
+            version: 2,
+            style: "pills".into(),
+            dock_mode: "always".into(),
+            pins: vec![],
+            shortcuts: Default::default(),
+            window_access: false,
             edge: "top".into(),
             thickness: 48,
             floating: true,
@@ -37,9 +47,9 @@ impl Default for Config {
             military: true,
             reduced_motion: false,
             theme: "cream".into(),
-            start: vec!["session".into()],
+            start: vec!["session".into(), "workspaces".into()],
             center: vec!["date".into(), "clock".into()],
-            end: vec!["tray".into()],
+            end: vec!["dock".into(), "tray".into()],
             disabled: vec![],
         }
     }
@@ -53,7 +63,53 @@ impl Config {
         self.validate_for(builtins())
     }
     fn validate_for<'a>(&self, catalog: impl Iterator<Item = &'a str>) -> Result<()> {
-        if self.version != 1
+        if self.pins.len() > 50
+            || self.pins.iter().any(|id| {
+                id.is_empty()
+                    || id.len() > 192
+                    || id.starts_with('.')
+                    || !id
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"._-+".contains(&b))
+            })
+            || self
+                .pins
+                .iter()
+                .collect::<std::collections::HashSet<_>>()
+                .len()
+                != self.pins.len()
+        {
+            return Err("Expected at most 50 distinct application IDs");
+        }
+        let mut seen = std::collections::HashSet::new();
+        for (id, keys) in &self.shortcuts {
+            if !super::BINDABLE.contains(&id.as_str())
+                || keys.is_empty()
+                || keys.len() > 2
+                || keys.iter().any(|k| {
+                    k.is_empty()
+                        || k.len() > 64
+                        || k.chars().any(char::is_control)
+                        || !seen.insert(k.to_lowercase())
+                })
+            {
+                return Err("Invalid or duplicate shortcut");
+            }
+        }
+        if self.version != 2
+            || !matches!(
+                self.style.as_str(),
+                "numbers"
+                    | "dots"
+                    | "pills"
+                    | "icons"
+                    | "names"
+                    | "counts"
+                    | "grid"
+                    | "carousel"
+                    | "hybrid"
+            )
+            || !matches!(self.dock_mode.as_str(), "always" | "intelligent" | "hover")
             || !matches!(self.edge.as_str(), "top" | "bottom" | "left" | "right")
             || !(40..=72).contains(&self.thickness)
             || !matches!(self.theme.as_str(), "cream" | "ink" | "sage")
@@ -121,7 +177,7 @@ fn load_for<'a>(
     let mut table: toml::Table =
         toml::from_str(raw).map_err(|_| "Invalid TOML. Open safe mode or restore a backup.")?;
     match table.get("version").and_then(|n| n.as_integer()) {
-        Some(1) => (),
+        Some(1 | 2) => (),
         Some(0) => {
             if let Some(pos) = table.remove("position")
                 && table.insert("edge".into(), pos).is_some()
@@ -132,9 +188,21 @@ fn load_for<'a>(
         }
         _ => return Err("Unknown profile version. The original file was preserved."),
     }
-    let c: Config = table
+    let legacy = table.get("version").and_then(|n| n.as_integer()) == Some(1);
+    let mut c: Config = table
         .try_into()
         .map_err(|_| "Unknown setting or invalid type")?;
+    if legacy {
+        c.version = 2;
+        for (id, zone) in [("workspaces", &mut c.start), ("dock", &mut c.end)] {
+            if !zone.iter().any(|v| v == id) {
+                zone.push(id.into());
+            }
+            if !c.disabled.iter().any(|v| v == id) {
+                c.disabled.push(id.into());
+            }
+        }
+    }
     c.validate_for(catalog)?;
     Ok((c, text))
 }

@@ -13,7 +13,7 @@ Rectangle {
     readonly property bool compact: axis < 530
     color: shell.panel ? "transparent" : colors.canvas
     function shown(ids) {
-        return ids.filter(id => cfg.disabled.indexOf(id) === -1)
+        return ids.filter(id => cfg.disabled.indexOf(id) === -1).join(",")
     }
     function open() { shell.action("settings.open") }
     Shortcut { sequence: "Ctrl+,"; onActivated: root.open() }
@@ -35,17 +35,20 @@ Rectangle {
         onYChanged: Qt.callLater(root.mask)
         Component.onCompleted: Qt.callLater(root.mask)
         Behavior on color { ColorAnimation { duration: colors.speed } }
+        Component { id: workspaces; WorkspaceStrip { vertical: root.vertical; unit: root.unit; limit: root.compact ? 2 : 5 } }
+        Component { id: dock; AppStrip { vertical: root.vertical; unit: root.unit; limit: root.compact ? 2 : 5 } }
         component Zone: Grid {
             id: zone
-            required property var ids
+            required property string ids
             columns: root.vertical ? 1 : 10
             spacing: 4
             Repeater {
-                model: zone.ids
+                model: zone.ids.length ? zone.ids.split(",") : []
                 delegate: Loader {
                     id: slot
                     required property string modelData
                     sourceComponent: modelData === "tray" ? tray :
+                        modelData === "workspaces" ? workspaces : modelData === "dock" ? dock :
                         modelData === "clock" ? clockWidget :
                         modelData === "date" ? calendar : identity
                 }

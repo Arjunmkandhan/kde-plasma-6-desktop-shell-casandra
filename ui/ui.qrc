@@ -1,6 +1,16 @@
 <RCC><qresource prefix="/">
   <file>Bar.qml</file>
+  <file>WorkspaceStrip.qml</file>
+  <file>AppStrip.qml</file>
   <file>Settings.qml</file>
   <file>ShellColors.qml</file>
   <file>Chip.qml</file>
+  <file>EntryField.qml</file>
+  <file>Title.qml</file>
+  <file>Description.qml</file>
+  <file>Card.qml</file>
+  <file>WorkspaceSettings.qml</file>
+  <file>WindowSettings.qml</file>
+  <file>DockSettings.qml</file>
+  <file>ShortcutSettings.qml</file>
 </qresource></RCC>

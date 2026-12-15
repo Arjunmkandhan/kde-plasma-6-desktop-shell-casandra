@@ -1,7 +1,7 @@
 import QtQuick
 
 QtObject {
-    readonly property string name: shell.state.config.theme
+    readonly property string name: shell.theme
     readonly property bool dark: name === "ink"
     readonly property bool sage: name === "sage"
     readonly property color canvas: dark ? "#171920" : sage ? "#e5eee6" : "#f6eee6"
@@ -11,5 +11,5 @@ QtObject {
     readonly property color accent: dark ? "#f3b6a9" : sage ? "#226049" : "#8d3f47"
     readonly property color tint: dark ? "#48363c" : sage ? "#d3e7d9" : "#f5dcd6"
     readonly property color line: dark ? "#4d4650" : sage ? "#c8dbcf" : "#e6d6ce"
-    readonly property int speed: shell.state.config.reduced_motion ? 0 : 155
+    readonly property int speed: shell.reducedMotion ? 0 : 155
 }

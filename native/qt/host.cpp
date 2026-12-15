@@ -5,30 +5,34 @@
 #include <QCloseEvent>
 #include <QDBusConnection>
 #include <QJsonDocument>
+#include <QQuickItem>
 #include <QQmlContext>
 #include <QScreen>
+#include <QMenu>
 #include <QtConcurrentRun>
 #ifdef CASANDRA_TRAY
 #include "tray.h"
 #endif
 
-extern "C" char *casandra_request(const char *);
-extern "C" void casandra_free(char *);
 extern "C" int casandra_tick(qint64, bool);
-QJsonObject request(QJsonObject command) {
-    const auto bytes = QJsonDocument(command).toJson(QJsonDocument::Compact);
-    char *reply = casandra_request(bytes.constData());
-    auto result = QJsonDocument::fromJson(QByteArray(reply)).object();
-    casandra_free(reply);
-    return result;
-}
 Host::Host(bool panel, QJsonObject initial) : snapshot(initial), isPanel(panel) {
+    savedKeys = snapshot["config"].toObject()["shortcuts"];
+    connect(&bindings, &Shortcuts::triggered, this, [this](QString id) { action(id); });
+    connect(&feed, &WindowFeed::changed, this, [this] { tasks.updateWindows(feed.list()); });
     timer.setSingleShot(true);
     timer.setTimerType(Qt::PreciseTimer);
     connect(&timer, &QTimer::timeout, this, &Host::tick);
     connect(&writer, &QFutureWatcher<QJsonObject>::finished, this, [this] {
         pending = false;
-        apply(writer.result());
+        auto result = writer.result();
+        if (result.contains("config"))
+            savedKeys = result["config"].toObject()["shortcuts"];
+        else if (isPanel && bindings.current() != rollback) {
+            auto failure = bindings.replace(rollback, true);
+            if (!failure.isEmpty())
+                result["error"] = "Profile and shortcut rollback failed. Check KDE shortcuts.";
+        }
+        apply(result);
         emit savingChanged();
     });
 }
@@ -62,6 +66,8 @@ bool Host::start() {
         return false;
     arrange();
     bar.show();
+    if (isPanel && !snapshot["readOnly"].toBool())
+        showError(bindings.replace(savedKeys.toObject().toVariantMap(), true));
     return true;
 }
 void Host::arrange() {
@@ -108,6 +114,7 @@ bool Host::eventFilter(QObject *o, QEvent *event) {
             cancel();
             settings->deleteLater();
             settings = nullptr;
+            emit editingChanged();
         }
     }
     return QObject::eventFilter(o, event);
@@ -131,9 +138,24 @@ void Host::apply(QJsonObject next) {
     showError(next["error"].toString());
     if (!next.contains("config"))
         return;
+    const bool first = viewState.isEmpty();
+    const auto previous = snapshot["config"].toObject();
+    const bool trayChange = first || next["tray"] != snapshot["tray"];
+    const bool timeChange = first || next["time"] != snapshot["time"];
     snapshot = next;
-    timer.stop();
-    tick();
+    viewState = next.toVariantMap();
+    const auto config = snapshot["config"].toObject();
+    const bool active = snapshot["desktops"].toBool();
+    model.enable(active);
+    feed.enable(active && config["window_access"].toBool());
+    tasks.configure(active && !config["disabled"].toArray().contains("dock"),
+                    config["pins"].toVariant().toStringList());
+    tasks.updateWindows(feed.list());
+    if (timeChange || previous["seconds"] != config["seconds"] ||
+        previous["disabled"].toArray().contains("clock") != config["disabled"].toArray().contains("clock")) {
+        timer.stop();
+        tick();
+    }
 #ifdef CASANDRA_TRAY
     if (snapshot["tray"].toBool() && !tray) {
         tray = new Tray(this);
@@ -143,9 +165,14 @@ void Host::apply(QJsonObject next) {
         tray = nullptr;
     }
 #endif
-    emit trayChanged();
+    if (trayChange)
+        emit trayChanged();
+    if (previous["theme"] != config["theme"] || previous["reduced_motion"] != config["reduced_motion"])
+        emit colorsChanged();
     emit changed();
-    arrange();
+    if (first || previous["edge"] != config["edge"] || previous["thickness"] != config["thickness"] ||
+        previous["floating"] != config["floating"])
+        arrange();
 }
 void Host::preview(QVariantMap config) {
     if (!pending)
@@ -162,8 +189,25 @@ void Host::defaults() {
         preview(request({{"op", "defaults"}})["defaults"].toObject().toVariantMap());
 }
 void Host::save() {
+    if (bindingsDirty()) {
+        showError("Review shortcuts and use Confirm and save.");
+        return;
+    }
+    persist();
+}
+void Host::confirmSave() { persist(); }
+void Host::persist() {
     if (pending || snapshot["readOnly"].toBool())
         return;
+    rollback = bindings.current();
+    if (bindingsDirty()) {
+        auto problem = bindings.replace(
+            snapshot["config"].toObject()["shortcuts"].toObject().toVariantMap(), isPanel);
+        if (!problem.isEmpty()) {
+            showError(problem);
+            return;
+        }
+    }
     pending = true;
     emit savingChanged();
     writer.setFuture(QtConcurrent::run([s = snapshot] {
@@ -186,8 +230,46 @@ void Host::openSettings() {
         }
         settings->installEventFilter(this);
     }
+    model.refresh();
     settings->showNormal();
+    emit editingChanged();
     settings->requestActivate();
+}
+void Host::workspaceMenu() {
+    auto menu = new QMenu;
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
+    const auto current = model.current();
+    for (const auto &id : model.actions()) {
+        if (id == "DynamicDesktopsRemove" || (!isPanel && id.startsWith("Window Quick Tile")))
+            continue;
+        auto label = id;
+        label.replace("DynamicDesktops", "").replace("Window Quick Tile", "Tile");
+        menu->addAction(label, this, [this, id, current] { model.perform(id, current); });
+    }
+    if (!menu->actions().isEmpty())
+        menu->addSeparator();
+    menu->addAction("Workspace settings", this, [this] { section("workspaces"); });
+    menu->popup(QCursor::pos());
+}
+void Host::section(QString filter) {
+    openSettings();
+    if (settings)
+        settings->rootObject()->setProperty("filter", filter);
+}
+void Host::windowAction(QString id, QString op, QString target) {
+    if (op == "move") {
+        bool known = false;
+        for (auto row : model.list())
+            if (row.toMap()["id"] == target)
+                known = true;
+        if (!known) {
+            showError("Desktop is no longer available");
+            return;
+        }
+    }
+    if (!feed.act(id, op, target))
+        showError("Window action unavailable. Use Plasma tasks or Grid.");
 }
 void Host::closeSettings() {
     if (settings)
@@ -201,6 +283,13 @@ QString Host::action(const QString &id) {
     if (id == "settings.open") {
         openSettings();
         return settings ? "opened" : "error: settings unavailable";
+    }
+    if (id == "workspaces.open") {
+        section("workspaces");
+        return settings ? "opened" : "error: settings unavailable";
+    }
+    if (id == "dock.toggle") {
+        return tasks.toggle() ? "toggled" : "error: dock disabled";
     }
     if (id == "shell.disable") {
         QTimer::singleShot(0, qApp, &QCoreApplication::quit);

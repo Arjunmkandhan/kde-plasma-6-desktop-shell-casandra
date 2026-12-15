@@ -13,7 +13,7 @@ Button {
     implicitWidth: Math.max(32, label.implicitWidth + 24)
     Accessible.name: hint || text
     ToolTip.visible: hint.length > 0 && hovered
-    ToolTip.text: hint
+    ToolTip.text: hint.replace(/&/g,"&amp;").replace(/</g,"&lt;")
     ToolTip.delay: 450
     opacity: enabled ? 1 : 0.5
     contentItem: Text {

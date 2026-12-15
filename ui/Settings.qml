@@ -4,6 +4,8 @@ import QtQuick.Layouts
 
 Rectangle {
     id: root
+    property alias filter: search.text
+    property bool recording: false
     ShellColors { id: colors }
     readonly property var cfg: shell.state.config
     readonly property var zones: ["start","center","end"]
@@ -37,38 +39,10 @@ Rectangle {
         shell.preview(next)
     }
     function matches(words) { return words.toLowerCase().includes(search.text.trim().toLowerCase()) }
-    Shortcut { sequence: "Escape"; onActivated: shell.closeSettings() }
-    Shortcut { sequence: StandardKey.Save; enabled: !shell.state.readOnly && !shell.saving; onActivated: shell.save() }
-    Shortcut { sequence: "Ctrl+F"; onActivated: search.forceActiveFocus() }
-    Shortcut { sequence: "Ctrl+Z"; enabled: !search.activeFocus; onActivated: shell.cancel() }
-    component Title: Text {
-        color: colors.text
-        font.pixelSize: 16
-        font.weight: Font.DemiBold
-        textFormat: Text.PlainText
-    }
-    component Description: Text {
-        Layout.fillWidth: true
-        color: colors.muted
-        wrapMode: Text.Wrap
-        font.pixelSize: 13
-        textFormat: Text.PlainText
-    }
-    component Card: Rectangle {
-        Layout.fillWidth: true
-        implicitHeight: content.implicitHeight + 30
-        radius: 18
-        color: colors.surface
-        default property alias body: content.data
-        ColumnLayout {
-            id: content
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 15
-            spacing: 10
-        }
-    }
+    Shortcut { sequence: "Escape"; enabled: !root.recording; onActivated: shell.closeSettings() }
+    Shortcut { sequence: StandardKey.Save; enabled: !root.recording && !shell.state.readOnly && !shell.saving; onActivated: shell.save() }
+    Shortcut { sequence: "Ctrl+F"; enabled: !root.recording; onActivated: search.forceActiveFocus() }
+    Shortcut { sequence: "Ctrl+Z"; enabled: !root.recording && !search.activeFocus; onActivated: shell.cancel() }
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 18
@@ -90,10 +64,11 @@ Rectangle {
         Description {
             visible: text.length > 0
             color: colors.accent
-            text: shell.error || shell.state.warning
+            text: shell.error || shell.state.warning || shell.dock.status
         }
         TextField {
             id: search
+            onTextChanged: Qt.callLater(()=>scroll.contentItem.contentY=0)
             objectName: "search"
             Layout.fillWidth: true
             placeholderText: "Find a setting…"
@@ -219,6 +194,10 @@ Rectangle {
                         }
                     }
                 }
+                WorkspaceSettings { id: spacesCard; editor: root }
+                WindowSettings { id: windowsCard; editor: root }
+                DockSettings { id: dockCard; editor: root }
+                ShortcutSettings { id: keysCard; editor: root }
                 Card {
                     visible: shell.items.length>0 && root.matches("system tray overflow items")
                     Title { text: "All tray items" }
@@ -233,7 +212,7 @@ Rectangle {
                     }
                 }
                 Description {
-                    visible: !appearance.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
+                    visible: !appearance.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
                     text: "No matching settings"
                 }
             }
@@ -246,10 +225,10 @@ Rectangle {
             Chip { text: "Close"; onClicked: shell.closeSettings() }
             Chip {
                 objectName: "save"
-                text: shell.saving ? "Saving…" : "Save"
+                text: shell.saving ? "Saving…" : shell.bindingsDirty ? "Confirm and save" : "Save"
                 enabled: !shell.state.readOnly
                 prominent: true
-                onClicked: shell.save()
+                onClicked: shell.bindingsDirty ? shell.confirmSave() : shell.save()
             }
         }
     }

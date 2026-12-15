@@ -24,6 +24,9 @@ const fn module(
 }
 pub const MODULES: &[Manifest] = &[
     module("time", None, &[]),
+    module("desktops", None, &[]),
+    module("workspaces", Some("Workspaces"), &["desktops"]),
+    module("dock", Some("Application dock"), &["desktops"]),
     module("watcher", None, &[]),
     module("session", Some("Casandra button"), &[]),
     module("date", Some("Date"), &["time"]),

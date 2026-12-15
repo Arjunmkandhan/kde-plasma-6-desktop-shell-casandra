@@ -1,4 +1,8 @@
 #pragma once
+#include "desktops.h"
+#include "windows.h"
+#include "dock.h"
+#include "shortcuts.h"
 #include <QDateTime>
 #include <QFutureWatcher>
 #include <QJsonObject>
@@ -13,7 +17,15 @@ class Tray;
 class Host final : public QObject {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.casandra.Shell")
+    Q_PROPERTY(Desktops *desks READ desktops CONSTANT)
+    Q_PROPERTY(WindowFeed *windows READ windows CONSTANT)
+    Q_PROPERTY(Shortcuts *keys READ keys CONSTANT)
+    Q_PROPERTY(Dock *dock READ dock CONSTANT)
+    Q_PROPERTY(bool editing READ editing NOTIFY editingChanged)
+    Q_PROPERTY(bool bindingsDirty READ bindingsDirty NOTIFY changed)
     Q_PROPERTY(QVariantMap widgets READ widgets CONSTANT)
+    Q_PROPERTY(QString theme READ theme NOTIFY colorsChanged)
+    Q_PROPERTY(bool reducedMotion READ reducedMotion NOTIFY colorsChanged)
     Q_PROPERTY(QVariantMap state READ state NOTIFY changed)
     Q_PROPERTY(QDateTime now READ now NOTIFY clockChanged)
     Q_PROPERTY(bool panel READ panel CONSTANT)
@@ -23,11 +35,22 @@ class Host final : public QObject {
     Q_PROPERTY(QVariantList items READ items NOTIFY trayChanged)
     Q_PROPERTY(QString trayState READ trayState NOTIFY trayChanged)
   public:
+    Desktops *desktops() { return &model; }
+    WindowFeed *windows() { return &feed; }
+    Shortcuts *keys() { return &bindings; }
+    Dock *dock() { return &tasks; }
+    bool editing() const { return !settings.isNull(); }
+    bool bindingsDirty() const { return snapshot["config"].toObject()["shortcuts"] != savedKeys; }
+    Q_INVOKABLE void workspaceMenu();
+    Q_INVOKABLE void section(QString filter);
+    Q_INVOKABLE void windowAction(QString id, QString op, QString target);
     Host(bool panel, QJsonObject initial);
     ~Host() override;
     bool start();
     QVariantMap widgets() const { return snapshot["widgets"].toObject().toVariantMap(); }
-    QVariantMap state() const { return snapshot.toVariantMap(); }
+    QVariantMap state() const { return viewState; }
+    QString theme() const { return snapshot["config"].toObject()["theme"].toString(); }
+    bool reducedMotion() const { return snapshot["config"].toObject()["reduced_motion"].toBool(); }
     QDateTime now() const { return current; }
     bool panel() const { return isPanel; }
     bool saving() const { return pending; }
@@ -43,6 +66,7 @@ class Host final : public QObject {
     QString trayState() const;
     Q_INVOKABLE void preview(QVariantMap config);
     Q_INVOKABLE void save();
+    Q_INVOKABLE void confirmSave();
     Q_INVOKABLE void cancel();
     Q_INVOKABLE void defaults();
     Q_INVOKABLE void closeSettings();
@@ -52,7 +76,9 @@ class Host final : public QObject {
   public slots:
     Q_SCRIPTABLE QString Invoke(const QString &id);
   signals:
+    void colorsChanged();
     void changed();
+    void editingChanged();
     void savingChanged();
     void errorChanged();
     void clockChanged();
@@ -65,6 +91,14 @@ class Host final : public QObject {
     void tick();
     void openSettings();
     void showError(QString);
+    void persist();
+    Desktops model;
+    WindowFeed feed;
+    Shortcuts bindings;
+    Dock tasks;
+    QJsonValue savedKeys;
+    QVariantMap rollback;
+    QVariantMap viewState;
     QJsonObject snapshot;
     QDateTime current;
     bool isPanel;

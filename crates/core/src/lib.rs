@@ -1,5 +1,6 @@
 //! Rust state owner. Qt serializes edits and moves disk saves to a worker.
 mod config;
+mod desktop;
 mod registry;
 #[cfg(test)]
 mod tests;
@@ -14,7 +15,14 @@ use std::{
     sync::Mutex,
 };
 
-const ACTIONS: [&str; 3] = ["settings.open", "shell.disable", "shell.status"];
+const BINDABLE: [&str; 3] = ["settings.open", "workspaces.open", "dock.toggle"];
+const ACTIONS: [&str; 5] = [
+    "settings.open",
+    "shell.disable",
+    "shell.status",
+    "workspaces.open",
+    "dock.toggle",
+];
 fn validate_action(name: &str) -> Result<(), &'static str> {
     if ACTIONS.contains(&name) {
         Ok(())
@@ -25,12 +33,32 @@ fn validate_action(name: &str) -> Result<(), &'static str> {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "lowercase", deny_unknown_fields)]
 enum Request {
-    Init { path: PathBuf, safe: bool },
-    Preview { config: Config, revision: u64 },
-    Save { config: Config, revision: u64 },
+    Init {
+        path: PathBuf,
+        safe: bool,
+    },
+    Preview {
+        config: Config,
+        revision: u64,
+    },
+    Save {
+        config: Config,
+        revision: u64,
+    },
     Cancel,
-    Action { id: String },
+    Action {
+        id: String,
+    },
     Actions,
+    Desktops {
+        snapshot: desktop::Snapshot,
+    },
+    Verify {
+        before: desktop::Snapshot,
+        after: desktop::Snapshot,
+        operation: String,
+        target: String,
+    },
     Defaults,
 }
 #[derive(Default)]
@@ -95,6 +123,17 @@ impl Core {
                 validate_action(&id)?;
                 return Ok(json!({"action":id}));
             }
+            Request::Desktops { snapshot } => return Ok(json!({"snapshot":snapshot.checked()?})),
+            Request::Verify {
+                before,
+                after,
+                operation,
+                target,
+            } => {
+                return Ok(
+                    json!({"ok":before.checked()?.verify(&after.checked()?,&operation,&target)}),
+                );
+            }
             Request::Actions => return Ok(json!({"actions":ACTIONS})),
             Request::Defaults => {
                 let mut defaults = Config::default();
@@ -108,7 +147,7 @@ impl Core {
         Ok(
             json!({"widgets":registry::widgets().collect::<std::collections::BTreeMap<_,_>>(),"config":self.current,"revision":self.registry.revision,
             "readOnly":self.readonly,"warning":self.warning,"dirty":self.saved!=self.current,
-            "time":self.registry.leases("time")>0,"tray":self.registry.leases("watcher")>0}),
+            "desktops":!self.readonly && self.registry.leases("desktops")>0,"time":self.registry.leases("time")>0,"tray":self.registry.leases("watcher")>0}),
         )
     }
 }

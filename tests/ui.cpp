@@ -37,6 +37,12 @@ int main(int argc, char **argv) {
     if (argc == 2) {
         REQUIRE(settings->grabWindow().save(QString(argv[1]) + "/settings.png"));
         REQUIRE(bar->grabWindow().save(QString(argv[1]) + "/bar.png"));
+        for (auto filter : {"workspaces", "dock", "shortcuts"}) {
+            host.section(filter);
+            QTest::qWait(100);
+            REQUIRE(settings->grabWindow().save(QString(argv[1]) + "/" + filter + ".png"));
+        }
+        host.section("");
     }
     QTest::keyClick(settings, Qt::Key_F, Qt::ControlModifier);
     REQUIRE(settings->activeFocusItem() && settings->activeFocusItem()->objectName() == "search");
@@ -50,9 +56,21 @@ int main(int argc, char **argv) {
         }
         return false;
     };
+    host.section("shortcuts");
+    QTest::keyClick(settings, Qt::Key_F, Qt::ControlModifier);
+    REQUIRE(focusControl("settings.open-0"));
+    QTest::keyClick(settings, Qt::Key_Space);
+    QTest::keyClick(settings, Qt::Key_F8, Qt::ControlModifier | Qt::AltModifier);
+    REQUIRE(host.bindingsDirty());
+    host.save();
+    REQUIRE(!host.saving() && !QFile::exists(path));
+    host.cancel();
+    host.section("");
+    QTest::keyClick(settings, Qt::Key_F, Qt::ControlModifier);
     REQUIRE(focusControl("clock-start"));
     QTest::keyClick(settings, Qt::Key_Space);
     REQUIRE(host.state()["config"].toMap()["start"].toStringList().contains("clock"));
+    QTest::keyClick(settings, Qt::Key_F, Qt::ControlModifier);
     REQUIRE(focusControl("toggle-clock"));
     QTest::keyClick(settings, Qt::Key_Space);
     REQUIRE(host.state()["config"].toMap()["disabled"].toStringList().contains("clock"));
@@ -75,6 +93,26 @@ int main(int argc, char **argv) {
     }
     qInfo() << "100 preview/cancel pairs (ms)" << t.elapsed();
     REQUIRE(!QFile::exists(path));
+    auto options = cfg;
+    options["pins"] = QStringList{"org.kde.dolphin", "org.kde.konsole"};
+    options["dock_mode"] = "hover";
+    auto styles = QStringList{"numbers", "dots", "pills",    "icons", "names",
+                              "counts",  "grid", "carousel", "hybrid"};
+    t.restart();
+    for (int i = 0; i < 100; ++i) {
+        options["style"] = styles[i % styles.size()];
+        host.preview(options);
+        REQUIRE(host.dock()->groups().size() == 2);
+        REQUIRE(host.action("dock.toggle") == "toggled");
+        REQUIRE(host.dock()->revealed());
+        REQUIRE(host.action("dock.toggle") == "toggled");
+        REQUIRE(!host.dock()->revealed());
+        QCoreApplication::processEvents();
+    }
+    qInfo() << "100 style changes + dock reveals (ms)" << t.elapsed();
+    REQUIRE(host.action("workspaces.open") == "opened");
+    REQUIRE(settings->rootObject()->property("filter") == "workspaces");
+    host.section("");
     host.preview(cfg);
     QTest::keyClick(settings, Qt::Key_S, Qt::ControlModifier);
     REQUIRE(QTest::qWaitFor([&] { return !host.saving() && QFile::exists(path); }, 3000));

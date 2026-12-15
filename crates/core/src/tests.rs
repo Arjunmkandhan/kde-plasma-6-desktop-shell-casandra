@@ -205,3 +205,37 @@ fn incompatible_or_broken_manifests_are_rejected_even_when_disabled() {
         assert!(validate(&[broken]).is_err());
     }
 }
+
+#[test]
+fn legacy_layout_is_preserved_and_new_modules_start_disabled() {
+    let dir = std::env::temp_dir().join(format!("casandra-upgrade-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let path = dir.join("config.toml");
+    let legacy = "version = 1\nstart = ['tray']\ncenter = ['clock','session']\nend = ['date']\ndisabled = ['session']";
+    fs::write(&path, legacy).unwrap();
+    let (mut config, raw) = load(&path).unwrap();
+    assert_eq!(config.version, 2);
+    assert_eq!(config.disabled, ["session", "workspaces", "dock"]);
+    assert_eq!(config.center, ["clock", "session"]);
+    assert!(config.shortcuts.is_empty() && !config.window_access);
+    assert_eq!(fs::read_to_string(&path).unwrap(), legacy);
+    config
+        .shortcuts
+        .insert("settings.open".into(), vec!["Meta+Ctrl+F9".into()]);
+    save(&path, &config, raw.as_deref()).unwrap();
+    assert_eq!(
+        fs::read_to_string(path.with_extension("bak")).unwrap(),
+        legacy
+    );
+    assert_eq!(load(&path).unwrap().0, config);
+    config
+        .shortcuts
+        .insert("shell.disable".into(), vec!["Alt+F12".into()]);
+    assert!(config.validate().is_err());
+    config.shortcuts.clear();
+    config.pins = vec!["../../bin/sh".into()];
+    assert!(config.validate().is_err());
+    config.pins = vec!["app".into(), "app".into()];
+    assert!(config.validate().is_err());
+    fs::remove_dir_all(dir).unwrap();
+}

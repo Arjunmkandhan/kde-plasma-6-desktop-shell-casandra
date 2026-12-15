@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Casandra Preview
+Comment=Open the Casandra shell in an ordinary window
+Exec="@CMAKE_INSTALL_FULL_BINDIR@/casandra" preview
+Icon=preferences-desktop
+Categories=Qt;KDE;Utility;
+Terminal=false
+@WINDOW_REQUEST@

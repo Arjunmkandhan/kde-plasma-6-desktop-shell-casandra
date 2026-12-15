@@ -9,7 +9,8 @@ case "${1:-preview}" in
             'Runtime: single-instance lock and session bus name when available.' \
             'Optional: register a host with an existing Plasma tray watcher.' \
             'Save only: XDG_CONFIG_HOME/casandra/config.toml and config.bak.' \
-            'No packages, KDE files, existing bindings or wallpaper settings are changed.' \
+            'Panel only: register explicitly saved, conflict-free Casandra shortcuts with KDE.' \
+            'Existing shortcuts, wallpaper settings and both owner installations stay in place.' \
             'Nothing was started.'
         exit 0 ;;
     preview|safe-mode|panel|settings|disable|status|diagnose|actions|action|help) ;;

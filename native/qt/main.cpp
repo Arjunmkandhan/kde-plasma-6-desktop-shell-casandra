@@ -72,6 +72,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     QApplication app(argc, argv);
+    app.setDesktopFileName("io.github.casandra.Shell");
     app.setApplicationName("Casandra");
     app.setQuitOnLastWindowClosed(false);
     if (panel &&
