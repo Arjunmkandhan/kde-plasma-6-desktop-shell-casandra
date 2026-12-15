@@ -148,6 +148,7 @@ void Host::apply(QJsonObject next) {
     const bool active = snapshot["desktops"].toBool();
     if (previous["picker"] != config["picker"])
         wall.reset();
+    palette.enable(!snapshot["readOnly"].toBool() && config["follow_wallpaper"].toBool());
     model.enable(active);
     feed.enable(active && config["window_access"].toBool());
     tasks.configure(active && !config["disabled"].toArray().contains("dock"),

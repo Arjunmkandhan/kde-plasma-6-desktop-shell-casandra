@@ -105,8 +105,8 @@ Rectangle {
                             delegate: Chip {
                                 required property string modelData
                                 text: modelData[0].toUpperCase() + modelData.slice(1)
-                                selected: root.cfg.theme === modelData
-                                onClicked: root.edit("theme",modelData)
+                                selected: !root.cfg.follow_wallpaper && root.cfg.theme === modelData
+                                onClicked: shell.preview(Object.assign({},root.cfg,{theme:modelData,follow_wallpaper:false}))
                             }
                         }
                     }

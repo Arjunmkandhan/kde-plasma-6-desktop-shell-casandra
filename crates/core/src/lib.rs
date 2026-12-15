@@ -1,6 +1,7 @@
 //! Rust state owner. Qt serializes edits and moves disk saves to a worker.
 mod config;
 mod desktop;
+mod palette;
 mod picker;
 mod registry;
 #[cfg(test)]
@@ -58,6 +59,10 @@ enum Request {
         id: String,
     },
     Actions,
+    Palette {
+        kind: String,
+        frame: Option<Value>,
+    },
     Picker {
         #[serde(default)]
         id: String,
@@ -81,6 +86,7 @@ struct Core {
     saved: Config,
     current: Config,
     registry: Registry,
+    feed: palette::Feed,
     readonly: bool,
     warning: String,
 }
@@ -147,6 +153,12 @@ impl Core {
                     json!({"ok":before.checked()?.verify(&after.checked()?,&operation,&target)}),
                 );
             }
+            Request::Palette { kind, frame } => {
+                if self.readonly || !self.current.follow_wallpaper {
+                    return Err("Wallpaper colors disabled");
+                }
+                return self.feed.step(&kind, frame.unwrap_or(Value::Null));
+            }
             Request::Picker { id, profile } => {
                 if self.readonly || self.path.as_os_str().is_empty() {
                     return Err("Wallpaper launcher unavailable in recovery");
@@ -163,6 +175,9 @@ impl Core {
                 }
                 return Ok(json!({"defaults":defaults}));
             }
+        }
+        if !self.current.follow_wallpaper {
+            self.feed = palette::Feed::default();
         }
         self.registry.update(&self.current)?;
         Ok(

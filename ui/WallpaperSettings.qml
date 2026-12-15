@@ -29,6 +29,22 @@ Card {
     onModeChanged: refresh()
     Component.onCompleted: refresh()
 
+    Title { text: "Wallpaper colors" }
+    RowLayout {
+        Chip {
+            objectName: "follow-wallpaper"
+            text: selected ? "Following SKWD" : "Follow SKWD"
+            selected: editor.cfg.follow_wallpaper
+            enabled: !shell.state.readOnly
+            onClicked: editor.edit("follow_wallpaper", !selected)
+        }
+        Chip {
+            text: "Refresh colors"
+            enabled: editor.cfg.follow_wallpaper && !shell.state.readOnly
+            onClicked: shell.paletteFeed.refresh()
+        }
+    }
+    Description { text: shell.paletteFeed.status }
     Title { text: "Wallpaper  ·  SKWD-Wall Custom" }
     Description { text: "Auto prefers your local installation. Off also clears Casandra’s wallpaper shortcuts on save." }
     Flow {
