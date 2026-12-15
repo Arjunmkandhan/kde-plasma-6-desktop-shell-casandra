@@ -26,6 +26,7 @@ pub struct Config {
     pub seconds: bool,
     pub military: bool,
     pub reduced_motion: bool,
+    pub design: super::design::Design,
     pub theme: String,
     pub start: Vec<String>,
     pub center: Vec<String>,
@@ -50,6 +51,7 @@ impl Default for Config {
             seconds: false,
             military: true,
             reduced_motion: false,
+            design: Default::default(),
             theme: "cream".into(),
             start: vec!["session".into(), "workspaces".into()],
             center: vec!["date".into(), "clock".into()],
@@ -105,6 +107,7 @@ impl Config {
                 return Err("Invalid or duplicate shortcut");
             }
         }
+        self.design.validate(&self.theme)?;
         if self.version != 2
             || !matches!(
                 self.style.as_str(),
@@ -121,7 +124,6 @@ impl Config {
             || !matches!(self.dock_mode.as_str(), "always" | "intelligent" | "hover")
             || !matches!(self.edge.as_str(), "top" | "bottom" | "left" | "right")
             || !(40..=72).contains(&self.thickness)
-            || !matches!(self.theme.as_str(), "cream" | "ink" | "sage")
         {
             return Err("Unsupported appearance or schema");
         }

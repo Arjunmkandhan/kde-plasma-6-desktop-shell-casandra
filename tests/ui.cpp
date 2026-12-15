@@ -111,10 +111,30 @@ int main(int argc, char **argv) {
     QTest::qWait(150);
     auto settings = findView("Settings");
     REQUIRE(settings);
+    auto firstColors = host.tokens();
+    host.importStyle(R"({"version":1,"theme":"ink","design":{"radius":99}})");
+    REQUIRE(!host.error().isEmpty() && host.tokens() == firstColors);
+    host.importStyle(R"({"version":1,"theme":"oled","design":{"radius":9,"monochrome":true}})");
+    REQUIRE(host.error().isEmpty() && host.tokens()["canvas"] == "#000000");
+    REQUIRE(host.state()["config"].toMap()["design"].toMap()["radius"] == 9);
+    host.cancel();
+    REQUIRE(host.tokens() == firstColors);
+    QElapsedTimer switchTime;
+    switchTime.start();
+    auto style = host.state()["config"].toMap();
+    for (int i = 0; i < 100; ++i) {
+        style["theme"] = QStringList{"cream","ink","sage","oled","contrast"}[i % 5];
+        host.preview(style);
+        REQUIRE(host.tokens().contains("accent"));
+        QCoreApplication::processEvents();
+    }
+    qInfo() << "100 theme edits (ms)" << switchTime.elapsed();
+    host.cancel();
+    QTest::qWait(250);
     if (argc == 2) {
         REQUIRE(settings->grabWindow().save(QString(argv[1]) + "/settings.png"));
         REQUIRE(bar->grabWindow().save(QString(argv[1]) + "/bar.png"));
-        for (auto filter : {"workspaces", "dock", "shortcuts", "wallpaper"}) {
+        for (auto filter : {"workspaces", "dock", "shortcuts", "wallpaper", "accent"}) {
             host.section(filter);
             QTest::qWait(100);
             REQUIRE(settings->grabWindow().save(QString(argv[1]) + "/" + filter + ".png"));

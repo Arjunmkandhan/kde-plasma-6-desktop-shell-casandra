@@ -6,7 +6,7 @@ Rectangle {
     readonly property ShellColors colors: ShellColors {}
     Layout.fillWidth: true
     implicitHeight: content.implicitHeight + 30
-    radius: 18
+    radius: colors.radius
     color: colors.surface
     default property alias body: content.data
     ColumnLayout {
@@ -15,6 +15,6 @@ Rectangle {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 15
-        spacing: 10
+        spacing: colors.gap
     }
 }

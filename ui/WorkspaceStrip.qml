@@ -14,11 +14,12 @@ Grid {
         spaces.findIndex(d=>d.id===shell.desks.current)-Math.floor(capacity/2)))
     spacing: mini?2:4
     columns: mini && spaces.length ? (vertical?2:Math.ceil(Math.min(spaces.length,capacity+1)/2)) : vertical?1:28
-    ShellColors { id: tones }
+    ShellColors { id: tones; scope: "workspaces" }
     Repeater {
         model: strip.spaces.slice(strip.first,strip.first+strip.capacity)
         delegate: Chip {
             id: indicator
+            scope: "workspaces"
             required property var modelData
             readonly property bool current: modelData.id===shell.desks.current
             readonly property int number: modelData.index+1

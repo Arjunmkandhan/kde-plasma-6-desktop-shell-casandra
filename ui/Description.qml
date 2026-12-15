@@ -7,6 +7,6 @@ Text {
     Layout.fillWidth: true
     color: colors.muted
     wrapMode: Text.Wrap
-    font.pixelSize: 13
+    font.pixelSize: colors.fontSize - 1
     textFormat: Text.PlainText
 }

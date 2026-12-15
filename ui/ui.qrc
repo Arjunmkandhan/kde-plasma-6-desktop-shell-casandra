@@ -3,6 +3,7 @@
   <file>WorkspaceStrip.qml</file>
   <file>AppStrip.qml</file>
   <file>Settings.qml</file>
+  <file>DesignSettings.qml</file>
   <file>ShellColors.qml</file>
   <file>Chip.qml</file>
   <file>EntryField.qml</file>

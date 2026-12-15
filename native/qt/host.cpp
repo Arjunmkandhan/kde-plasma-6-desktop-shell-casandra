@@ -16,6 +16,7 @@
 
 extern "C" int casandra_tick(qint64, bool);
 Host::Host(bool panel, QJsonObject initial) : snapshot(initial), isPanel(panel) {
+    connect(&palette, &Palette::colorsChanged, this, &Host::updateStyles);
     savedKeys = snapshot["config"].toObject()["shortcuts"];
     connect(&bindings, &Shortcuts::triggered, this, [this](QString id) { action(id); });
     connect(&feed, &WindowFeed::changed, this, [this] { tasks.updateWindows(feed.list()); });
@@ -148,7 +149,13 @@ void Host::apply(QJsonObject next) {
     const bool active = snapshot["desktops"].toBool();
     if (previous["picker"] != config["picker"])
         wall.reset();
+    if (first || previous["design"] != config["design"]) {
+        appearance = config["design"].toObject().toVariantMap();
+        emit designChanged();
+    }
     palette.enable(!snapshot["readOnly"].toBool() && config["follow_wallpaper"].toBool());
+    if (first || previous["theme"] != config["theme"] || previous["design"] != config["design"])
+        updateStyles();
     model.enable(active);
     feed.enable(active && config["window_access"].toBool());
     tasks.configure(active && !config["disabled"].toArray().contains("dock"),
@@ -176,6 +183,25 @@ void Host::apply(QJsonObject next) {
     if (first || previous["edge"] != config["edge"] || previous["thickness"] != config["thickness"] ||
         previous["floating"] != config["floating"])
         arrange();
+}
+void Host::updateStyles() {
+    const auto next = request({{"op", "colors"}});
+    if (!next.contains("accent") || styles == next.toVariantMap())
+        return;
+    styles = next.toVariantMap();
+    emit tokensChanged();
+}
+void Host::importStyle(QString document) {
+    const auto style = request({{"op","preset"},{"document",document}});
+    if (!style.contains("design")) {
+        showError(style["error"].toString());
+        return;
+    }
+    auto config = snapshot["config"].toObject();
+    config["design"] = style["design"];
+    config["theme"] = style["theme"];
+    config["follow_wallpaper"] = false;
+    preview(config.toVariantMap());
 }
 void Host::preview(QVariantMap config) {
     if (!pending)

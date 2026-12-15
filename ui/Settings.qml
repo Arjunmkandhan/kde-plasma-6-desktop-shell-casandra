@@ -46,7 +46,7 @@ Rectangle {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 18
-        spacing: 12
+        spacing: colors.gap + 2
         RowLayout {
             Title { text: "Casandra"; font.pixelSize: 25 }
             Item { Layout.fillWidth: true }
@@ -79,7 +79,7 @@ Rectangle {
             placeholderTextColor: colors.muted
             implicitHeight: 38
             background: Rectangle {
-                radius: 14
+                radius: Math.min(14,colors.radius)
                 color: colors.surface
                 border.color: search.activeFocus ? colors.accent : colors.line
             }
@@ -94,22 +94,12 @@ Rectangle {
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
             ColumnLayout {
                 width: scroll.availableWidth - 12
-                spacing: 12
+                spacing: colors.gap + 2
+                DesignSettings { id: designCard; editor: root }
                 Card {
                     id: appearance
-                    visible: root.matches("appearance colors theme cream ink sage motion floating edge top bottom left right size thickness position")
-                    Title { text: "Appearance" }
-                    RowLayout {
-                        Repeater {
-                            model: ["cream","ink","sage"]
-                            delegate: Chip {
-                                required property string modelData
-                                text: modelData[0].toUpperCase() + modelData.slice(1)
-                                selected: !root.cfg.follow_wallpaper && root.cfg.theme === modelData
-                                onClicked: shell.preview(Object.assign({},root.cfg,{theme:modelData,follow_wallpaper:false}))
-                            }
-                        }
-                    }
+                    visible: root.matches("bar position appearance motion floating edge top bottom left right size thickness")
+                    Title { text: "Bar placement" }
                     RowLayout {
                         Repeater {
                             model: ["top","bottom","left","right"]
@@ -213,7 +203,7 @@ Rectangle {
                     }
                 }
                 Description {
-                    visible: !appearance.visible && !wallpaperCard.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
+                    visible: !designCard.visible && !appearance.visible && !wallpaperCard.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
                     text: "No matching settings"
                 }
             }

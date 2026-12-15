@@ -5,7 +5,7 @@ import QtQuick.Layouts
 Text {
     readonly property ShellColors colors: ShellColors {}
     color: colors.text
-    font.pixelSize: 16
+    font.pixelSize: colors.fontSize + 2
     font.weight: Font.DemiBold
     textFormat: Text.PlainText
 }

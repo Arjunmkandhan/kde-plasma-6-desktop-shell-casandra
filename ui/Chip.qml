@@ -3,13 +3,14 @@ import QtQuick.Controls.Basic
 
 Button {
     id: button
+    property string scope: ""
     property bool prominent: false
     property bool selected: false
     property string hint: ""
-    ShellColors { id: colors }
+    ShellColors { id: colors; scope: button.scope }
     focusPolicy: Qt.StrongFocus
     padding: 3
-    implicitHeight: 34
+    implicitHeight: colors.target
     implicitWidth: Math.max(32, label.implicitWidth + 24)
     Accessible.name: hint || text
     ToolTip.visible: hint.length > 0 && hovered
@@ -23,12 +24,12 @@ Button {
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
-        font.pixelSize: 14
+        font.pixelSize: colors.fontSize
         font.weight: Font.DemiBold
-        color: button.prominent ? colors.surface : button.selected ? colors.accent : colors.text
+        color: button.prominent ? colors.surface : (button.selected || colors.roles.accents[button.scope]) ? colors.accent : colors.text
     }
     background: Rectangle {
-        radius: Math.min(16, height / 2)
+        radius: Math.min(colors.radius, height / 2)
         color: button.prominent ? colors.accent : button.selected || button.hovered || button.down ? colors.tint : colors.surface
         border.width: button.visualFocus ? 2 : 0
         border.color: button.prominent ? colors.text : colors.accent

@@ -12,6 +12,9 @@ pub struct Feed {
 }
 
 impl Feed {
+    pub fn roles(&self) -> Option<&Value> {
+        self.last.as_ref()
+    }
     pub fn step(&mut self, kind: &str, frame: Value) -> Result<Value, &'static str> {
         match kind {
             "connect" => {

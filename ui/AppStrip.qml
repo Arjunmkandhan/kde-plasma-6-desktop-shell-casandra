@@ -13,7 +13,7 @@ Grid {
     readonly property var entries: shell.dock.groups
     columns: vertical?1:32
     spacing: 3
-    ShellColors { id: tones }
+    ShellColors { id: tones; scope: "dock" }
     HoverHandler { id: hover }
     Repeater {
         model: strip.expanded ? strip.entries.slice(0,strip.limit) : []
@@ -30,13 +30,13 @@ Grid {
             scale: hovered && tones.speed ? 1.09 : 1
             Behavior on scale { NumberAnimation {duration: tones.speed} }
             background: Rectangle {
-                radius: 12
+                radius: Math.min(12,tones.radius)
                 color: app.modelData.active || app.hovered ? tones.tint : tones.surface
                 border.width: app.visualFocus||app.modelData.attention?2:0
                 border.color: tones.accent
             }
             icon.name: modelData.icon
-            icon.width: 21; icon.height: 21; icon.color: "transparent"
+            icon.width: tones.iconSize; icon.height: tones.iconSize; icon.color: tones.iconColor
             text: modelData.icon ? "" : name.slice(0,1)
             palette.buttonText: tones.text
             onClicked: {
@@ -78,6 +78,7 @@ Grid {
         }
     }
     Chip {
+        scope: "dock"
         width: strip.unit; height: strip.unit
         text: strip.entries.length>strip.limit?"…":"＋"
         hint: "Application dock and pinning"

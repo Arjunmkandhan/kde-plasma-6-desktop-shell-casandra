@@ -5,6 +5,7 @@ import QtQuick.Layouts
 Rectangle {
     id: root
     ShellColors { id: colors }
+    ShellColors { id: trayColors; scope: "tray" }
     readonly property var cfg: shell.state.config
     readonly property bool vertical: cfg.edge === "left" || cfg.edge === "right"
     readonly property int inset: (shell.panel ? 0 : 32) + (cfg.floating ? 8 : 0)
@@ -25,8 +26,9 @@ Rectangle {
         id: rail
         anchors.fill: parent
         anchors.margins: root.inset
-        radius: root.cfg.floating ? Math.min(width,height)/2 : 0
-        color: colors.surface
+        radius: root.cfg.floating ? Math.min(colors.radius, width/2, height/2) : 0
+        color: Qt.rgba(colors.surface.r, colors.surface.g, colors.surface.b, root.cfg.theme !== "contrast" ? colors.design.opacity/100 : 1)
+        border.width: colors.design.outline ? 1 : 0
         border.color: colors.line
         clip: true
         onWidthChanged: Qt.callLater(root.mask)
@@ -41,7 +43,7 @@ Rectangle {
             id: zone
             required property string ids
             columns: root.vertical ? 1 : 10
-            spacing: 4
+            spacing: Math.round(colors.gap * 0.4)
             Repeater {
                 model: zone.ids.length ? zone.ids.split(",") : []
                 delegate: Loader {
@@ -57,6 +59,7 @@ Rectangle {
         Component {
             id: identity
             Chip {
+                scope: "session"
                 text: root.vertical || root.compact ? "✣" : "✣   Casandra"
                 width: root.vertical || root.compact ? root.unit : implicitWidth
                 height: root.unit
@@ -70,6 +73,7 @@ Rectangle {
             Chip {
                 width: root.vertical ? root.unit : implicitWidth
                 height: root.unit
+                scope: "date"
                 text: Qt.formatDateTime(shell.now,root.vertical ? "dd" : root.compact ? "ddd d" : "ddd, d MMM")
                 hint: Qt.formatDateTime(shell.now, "dddd, d MMMM yyyy") + " · Settings"
                 onClicked: root.open()
@@ -78,6 +82,7 @@ Rectangle {
         Component {
             id: clockWidget
             Chip {
+                scope: "clock"
                 property string fmt: (root.cfg.military ? "HH:mm" : "hh:mm") + (root.cfg.seconds ? ":ss" : "")
                                       + (root.cfg.military ? "" : " AP")
                 text: Qt.formatDateTime(shell.now, fmt).replace(/[: ]/g,root.vertical ? "\n" : "$&")
@@ -102,9 +107,9 @@ Rectangle {
                         height: root.unit
                         icon.name: modelData.icon
                         icon.source: modelData.image
-                        icon.color: "transparent"
-                        icon.width: 19
-                        icon.height: 19
+                        icon.color: trayColors.iconColor
+                        icon.width: trayColors.iconSize
+                        icon.height: trayColors.iconSize
                         text: modelData.icon || modelData.image ? "" : modelData.title.slice(0,1)
                         Accessible.name: modelData.title
                         ToolTip.visible: hovered
@@ -114,7 +119,7 @@ Rectangle {
                             radius: width / 2
                             color: itemButton.hovered || itemButton.visualFocus || itemButton.modelData.attention ? colors.tint : colors.surface
                             border.width: itemButton.modelData.attention || itemButton.visualFocus ? 2 : 0
-                            border.color: colors.accent
+                            border.color: trayColors.accent
                         }
                         onClicked: shell.trayAction(modelData.id,false)
                         TapHandler {

@@ -28,6 +28,8 @@ class Host final : public QObject {
     Q_PROPERTY(bool editing READ editing NOTIFY editingChanged)
     Q_PROPERTY(bool bindingsDirty READ bindingsDirty NOTIFY changed)
     Q_PROPERTY(QVariantMap widgets READ widgets CONSTANT)
+    Q_PROPERTY(QVariantMap design READ design NOTIFY designChanged)
+    Q_PROPERTY(QVariantMap tokens READ tokens NOTIFY tokensChanged)
     Q_PROPERTY(QString theme READ theme NOTIFY colorsChanged)
     Q_PROPERTY(bool reducedMotion READ reducedMotion NOTIFY colorsChanged)
     Q_PROPERTY(QVariantMap state READ state NOTIFY changed)
@@ -55,6 +57,9 @@ class Host final : public QObject {
     bool start();
     QVariantMap widgets() const { return snapshot["widgets"].toObject().toVariantMap(); }
     QVariantMap state() const { return viewState; }
+    QVariantMap design() const { return appearance; }
+    QVariantMap tokens() const { return styles; }
+    Q_INVOKABLE void importStyle(QString document);
     QString theme() const { return snapshot["config"].toObject()["theme"].toString(); }
     bool reducedMotion() const { return snapshot["config"].toObject()["reduced_motion"].toBool(); }
     QDateTime now() const { return current; }
@@ -82,6 +87,8 @@ class Host final : public QObject {
   public slots:
     Q_SCRIPTABLE QString Invoke(const QString &id);
   signals:
+    void designChanged();
+    void tokensChanged();
     void colorsChanged();
     void changed();
     void editingChanged();
@@ -97,6 +104,8 @@ class Host final : public QObject {
     void tick();
     void openSettings();
     void showError(QString);
+    void updateStyles();
+    QVariantMap styles, appearance;
     void persist();
     Desktops model;
     WindowFeed feed;

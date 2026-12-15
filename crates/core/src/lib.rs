@@ -1,5 +1,6 @@
 //! Rust state owner. Qt serializes edits and moves disk saves to a worker.
 mod config;
+mod design;
 mod desktop;
 mod palette;
 mod picker;
@@ -59,6 +60,10 @@ enum Request {
         id: String,
     },
     Actions,
+    Preset {
+        document: String,
+    },
+    Colors,
     Palette {
         kind: String,
         frame: Option<Value>,
@@ -152,6 +157,13 @@ impl Core {
                 return Ok(
                     json!({"ok":before.checked()?.verify(&after.checked()?,&operation,&target)}),
                 );
+            }
+            Request::Preset { document } => return design::parse(&document),
+            Request::Colors => {
+                return Ok(self
+                    .current
+                    .design
+                    .colors(&self.current.theme, self.feed.roles()));
             }
             Request::Palette { kind, frame } => {
                 if self.readonly || !self.current.follow_wallpaper {

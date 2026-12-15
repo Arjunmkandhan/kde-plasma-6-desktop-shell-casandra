@@ -7,6 +7,7 @@ TextField {
     ShellColors { id: colors }
     Layout.fillWidth: true
     Accessible.name: placeholderText
+    font.pixelSize: colors.fontSize
     color: colors.text
     placeholderTextColor: colors.muted
     leftPadding: 12
@@ -14,6 +15,6 @@ TextField {
     background: Rectangle {
         color:colors.surface
         border.color:field.activeFocus ? colors.accent : colors.line
-        radius:12
+        radius:Math.min(12,colors.radius)
     }
 }

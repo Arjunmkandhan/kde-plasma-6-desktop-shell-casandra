@@ -1,16 +1,21 @@
 import QtQuick
 
 QtObject {
-    readonly property var applied: shell.paletteFeed.roles
-    readonly property string name: shell.theme
-    readonly property bool dark: name === "ink"
-    readonly property bool sage: name === "sage"
-    readonly property color canvas: applied.canvas || (dark ? "#171920" : sage ? "#e5eee6" : "#f6eee6")
-    readonly property color surface: applied.surface || (dark ? "#242730" : sage ? "#f4faf5" : "#fffaf4")
-    readonly property color text: applied.text || (dark ? "#f7f0eb" : sage ? "#203c34" : "#392b2b")
-    readonly property color muted: applied.muted || (dark ? "#c5bbc0" : sage ? "#496156" : "#735e5c")
-    readonly property color accent: applied.accent || (dark ? "#f3b6a9" : sage ? "#226049" : "#8d3f47")
-    readonly property color tint: applied.tint || (dark ? "#48363c" : sage ? "#d3e7d9" : "#f5dcd6")
-    readonly property color line: applied.line || (dark ? "#4d4650" : sage ? "#c8dbcf" : "#e6d6ce")
+    property string scope: ""
+    readonly property var roles: shell.tokens
+    readonly property var design: shell.design
+    readonly property color canvas: roles.canvas
+    readonly property color surface: roles.surface
+    readonly property color tint: roles.tint
+    readonly property color accent: roles.accents[scope] || roles.accent
+    readonly property color text: roles.text
+    readonly property color muted: roles.muted
+    readonly property color line: roles.line
+    readonly property int radius: design.radius
+    readonly property int gap: design.spacing
+    readonly property int fontSize: design.text_size
+    readonly property int target: Math.max(34, fontSize + 20)
+    readonly property int iconSize: design.icon_size
+    readonly property color iconColor: design.monochrome ? accent : "transparent"
     readonly property int speed: shell.reducedMotion ? 0 : 155
 }
