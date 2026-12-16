@@ -3,6 +3,7 @@ mod config;
 mod dashboard;
 mod design;
 mod desktop;
+mod hub;
 mod media;
 mod metrics;
 mod motion;
@@ -24,10 +25,14 @@ use std::{
     sync::Mutex,
 };
 
-const BINDABLE: [&str; 13] = [
+const BINDABLE: [&str; 17] = [
     "launcher.toggle",
     "controls.toggle",
     "notifications.toggle",
+    "accounts.open",
+    "communications.open",
+    "projects.open",
+    "study.open",
     "settings.open",
     "workspaces.open",
     "dock.toggle",
@@ -39,11 +44,15 @@ const BINDABLE: [&str; 13] = [
     "motion.open",
     "motion.toggle",
 ];
-const ACTIONS: [&str; 15] = [
+const ACTIONS: [&str; 19] = [
     "settings.open",
     "launcher.toggle",
     "controls.toggle",
     "notifications.toggle",
+    "accounts.open",
+    "communications.open",
+    "projects.open",
+    "study.open",
     "shell.disable",
     "shell.status",
     "dashboard.toggle",

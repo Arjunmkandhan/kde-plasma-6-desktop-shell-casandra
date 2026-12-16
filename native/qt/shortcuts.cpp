@@ -6,10 +6,12 @@
 #include <QJsonObject>
 #include <QSet>
 static const QString component = "io.github.casandra.Shell";
-static const QStringList allowed = {
-    "settings.open",      "workspaces.open", "dock.toggle",         "wallpaper.open",   "wallpaper.next",
-    "wallpaper.previous", "motion.open",     "motion.toggle",       "dashboard.toggle", "media.toggle",
-    "launcher.toggle",    "controls.toggle", "notifications.toggle"};
+static const QStringList allowed = {"settings.open",        "workspaces.open", "dock.toggle",
+                                    "wallpaper.open",       "wallpaper.next",  "wallpaper.previous",
+                                    "motion.open",          "motion.toggle",   "dashboard.toggle",
+                                    "media.toggle",         "launcher.toggle", "controls.toggle",
+                                    "notifications.toggle", "accounts.open",   "communications.open",
+                                    "projects.open",        "study.open"};
 static bool available() {
     auto bus = QDBusConnection::sessionBus();
     return bus.isConnected() && bus.interface()->isServiceRegistered("org.kde.kglobalaccel").value();

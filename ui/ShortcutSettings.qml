@@ -22,7 +22,7 @@ Card {
     }
     property string report: ""
     Repeater {
-        model: ["settings.open","workspaces.open","dock.toggle","wallpaper.open","wallpaper.next","wallpaper.previous","motion.open","motion.toggle","dashboard.toggle","media.toggle","controls.toggle","notifications.toggle","launcher.toggle"]
+        model: ["settings.open","workspaces.open","dock.toggle","wallpaper.open","wallpaper.next","wallpaper.previous","motion.open","motion.toggle","dashboard.toggle","media.toggle","controls.toggle","notifications.toggle","launcher.toggle","accounts.open","communications.open","projects.open","study.open"]
         delegate: ColumnLayout {
             id: binding
             enabled: ["controls.toggle","notifications.toggle","launcher.toggle"].includes(modelData) ?
@@ -34,7 +34,7 @@ Card {
             readonly property var keys: editor.cfg.shortcuts[modelData] || []
             Layout.fillWidth: true
             RowLayout {
-                Title { text: ({"settings.open":"Open settings","workspaces.open":"Show workspaces","dock.toggle":"Toggle dock","wallpaper.open":"Open wallpaper picker","wallpaper.next":"Next in playlist","wallpaper.previous":"Previous in playlist","motion.open":"Motion editor","motion.toggle":"Pause motion","dashboard.toggle":"Dashboard","media.toggle":"Media drawer","controls.toggle":"Controls","launcher.toggle":"Launcher","notifications.toggle":"Inbox"})[binding.modelData]; font.pixelSize: 14 }
+                Title { text: ({"settings.open":"Open settings","workspaces.open":"Show workspaces","dock.toggle":"Toggle dock","wallpaper.open":"Open wallpaper picker","wallpaper.next":"Next in playlist","wallpaper.previous":"Previous in playlist","motion.open":"Motion editor","motion.toggle":"Pause motion","dashboard.toggle":"Dashboard","media.toggle":"Media drawer","controls.toggle":"Controls","launcher.toggle":"Launcher","accounts.open":"Accounts","communications.open":"Communications","projects.open":"Developer projects","study.open":"Study timer","notifications.toggle":"Inbox"})[binding.modelData]; font.pixelSize: 14 }
                 Item { Layout.fillWidth: true }
                 Chip { text: "Test"; onClicked: keysCard.report=shell.action(binding.modelData) }
                 Chip { text: "Reset"; onClicked: keysCard.bindKey(binding.modelData,0,"",true) }

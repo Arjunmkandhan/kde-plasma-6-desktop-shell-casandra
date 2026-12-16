@@ -202,6 +202,21 @@ Rectangle {
                         }
                     }
                 }
+                Card {
+                    id: accountsCard
+                    visible: root.matches("accounts integrations github spotify calendar mail gmail whatsapp telegram discord phone kde connect communications codeforces study notes tasks timer pomodoro developer projects")
+                    enabled: !shell.state.readOnly
+                    Title { text: "Accounts & Integrations" }
+                    Description { text: "Connect only the services you choose. Hub changes save separately from appearance settings." }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 5
+                        Chip { text: "Accounts"; objectName: "open-accounts"; onClicked: shell.openHub("github") }
+                        Chip { text: "Communications"; onClicked: shell.openHub("events") }
+                        Chip { text: "Developer"; onClicked: shell.openHub("projects") }
+                        Chip { text: "Study"; onClicked: shell.openHub("tasks") }
+                    }
+                }
                 ServiceSettings { id: serviceCard; editor: root }
                 DashboardSettings { id: dashboardCard; editor: root }
                 WorkspaceSettings { id: spacesCard; editor: root }
@@ -223,7 +238,7 @@ Rectangle {
                     }
                 }
                 Description {
-                    visible: !serviceCard.visible && !dashboardCard.visible && !motionCard.visible && !designCard.visible && !appearance.visible && !wallpaperCard.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
+                    visible: !accountsCard.visible && !serviceCard.visible && !dashboardCard.visible && !motionCard.visible && !designCard.visible && !appearance.visible && !wallpaperCard.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
                     text: "No matching settings"
                 }
             }

@@ -1,4 +1,9 @@
 <RCC><qresource prefix="/">
+  <file>Hub.qml</file>
+  <file>AccountPage.qml</file>
+  <file>LocalPage.qml</file>
+  <file>Communications.qml</file>
+  <file>ConfirmChip.qml</file>
   <file>Dashboard.qml</file>
   <file>MonthCard.qml</file>
   <file>MediaCard.qml</file>

@@ -108,6 +108,14 @@ Rectangle {
                     text: Qt.formatDateTime(root.drawer.now,"dddd, d MMM") + "\n" + (root.drawer.session.zone || "")
                 }
             }
+            Flow {
+                Layout.fillWidth: true
+                spacing: 4
+                visible: !shell.state.readOnly
+                Chip { text: "Study"; onClicked: shell.openHub("tasks") }
+                Chip { text: "Projects"; onClicked: shell.openHub("projects") }
+                Chip { text: "Accounts"; onClicked: shell.openHub("github") }
+            }
             Repeater {
                 model: root.cfg.dashboard.cards.filter(c => !root.cfg.dashboard.collapsed.includes(c) &&
                         (c !== "weather" || (root.cfg.weather.enabled && !shell.state.readOnly)))

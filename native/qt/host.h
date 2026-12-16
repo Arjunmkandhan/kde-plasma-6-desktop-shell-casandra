@@ -1,5 +1,6 @@
 #pragma once
 #include "art.h"
+#include "hub.h"
 #include "dashboard.h"
 #include "desktops.h"
 #include "dock.h"
@@ -85,6 +86,7 @@ class Host final : public QObject {
     bool editing() const { return !settings.isNull(); }
     bool bindingsDirty() const { return snapshot["config"].toObject()["shortcuts"] != savedKeys; }
     Q_INVOKABLE void workspaceMenu();
+    Q_INVOKABLE void openHub(QString page);
     Q_INVOKABLE void section(QString filter);
     Q_INVOKABLE void windowAction(QString id, QString op, QString target);
     Host(bool panel, QJsonObject initial);
@@ -178,6 +180,8 @@ class Host final : public QObject {
     Dashboard drawer{&bar};
     QVariantMap savedWeather;
     void updateConsumers();
+    Hub *hub = nullptr;
+    QPointer<QQuickView> hubView;
     QPointer<QQuickView> settings;
     QFutureWatcher<QJsonObject> writer;
     QTimer timer;

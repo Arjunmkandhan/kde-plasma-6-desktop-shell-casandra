@@ -105,6 +105,7 @@ int main(int argc, char **argv) {
     const auto home = dir.filePath("temporary home");
     REQUIRE(QDir().mkpath(home));
     REQUIRE(qputenv("HOME", home.toUtf8()));
+    REQUIRE(qputenv("XDG_DATA_HOME", home.toUtf8()));
     QApplication app(argc, argv);
     const auto path = dir.filePath("config.toml");
     auto init = request({{"op", "init"}, {"safe", false}, {"path", path}});
@@ -387,6 +388,27 @@ int main(int argc, char **argv) {
     REQUIRE(!findView("Settings"));
     REQUIRE(!host.state()["dirty"].toBool());
     REQUIRE(host.state()["config"].toMap()["theme"] == "ink");
+    for (auto tab : {"github", "spotify", "calendar", "mail", "telegram", "whatsapp", "discord", "events",
+                     "phone", "codeforces", "projects", "tasks", "notes", "timer"}) {
+        host.openHub(tab);
+        QTest::qWait(90);
+        auto view = findView("Hub");
+        REQUIRE(view);
+        auto panel = view->rootObject()->findChild<QQuickItem *>("hub-content");
+        REQUIRE(panel && panel->property("item").value<QObject *>());
+        if (argc == 2)
+            REQUIRE(view->grabWindow().save(QString(argv[1]) + "/hub-" + tab + ".png"));
+        if (QString(tab) == "tasks") {
+            auto title = visualItem(view->rootObject(), "task-title");
+            REQUIRE(title);
+            title->setProperty("text", "Sample task");
+            title->forceActiveFocus();
+            QTest::keyClick(view, Qt::Key_Return);
+            REQUIRE(QTest::qWaitFor([&] { return QFile::exists(home + "/casandra/tools-v1.json"); }));
+        }
+    }
+    findView("Hub")->close();
+    QCoreApplication::processEvents();
     t.restart();
     for (int i = 0; i < 100; ++i) {
         bar->hide();

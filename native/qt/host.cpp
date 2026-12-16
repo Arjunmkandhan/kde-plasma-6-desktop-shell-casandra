@@ -49,6 +49,7 @@ Host::~Host() {
     inbox.disconnect(this);
     players.disconnect(this);
     writer.waitForFinished();
+    delete hubView.data();
     delete settings.data();
 }
 bool Host::loadView(QQuickView *view, const QString &url) {
@@ -341,6 +342,37 @@ void Host::persist() {
         return request({{"op", "save"}, {"revision", s["revision"]}, {"config", s["config"]}});
     }));
 }
+void Host::openHub(QString page) {
+    if (snapshot["readOnly"].toBool())
+        return;
+    drawer.dismiss();
+    if (!hub)
+        hub = new Hub(this);
+    if (!hubView) {
+        auto view = new QQuickView;
+        view->setTitle("Casandra · Hub");
+        view->setResizeMode(QQuickView::SizeRootObjectToView);
+        view->setMinimumSize({360, 380});
+        view->resize(QSize(680, 740).boundedTo(view->screen()->availableSize() - QSize(24, 64)));
+        view->rootContext()->setContextProperty("deskHub", hub);
+        if (!loadView(view, "qrc:/Hub.qml")) {
+            delete view;
+            showError("Unable to open the hub");
+            return;
+        }
+        hubView = view;
+        connect(view, &QWindow::visibleChanged, this, [this, view](bool visible) {
+            if (!visible && view == hubView) {
+                hubView = nullptr;
+                hub->show({});
+                view->deleteLater();
+            }
+        });
+    }
+    hub->show(page);
+    hubView->showNormal();
+    hubView->requestActivate();
+}
 void Host::openSettings() {
     if (!settings) {
         settings = new QQuickView();
@@ -405,6 +437,16 @@ QString Host::action(const QString &id) {
         return "error: saving";
     if (!request({{"op", "action"}, {"id", id}}).contains("action"))
         return "error: unknown action";
+    static const QMap<QString, QString> pages{{"accounts.open", "github"},
+                                              {"communications.open", "events"},
+                                              {"projects.open", "projects"},
+                                              {"study.open", "timer"}};
+    if (pages.contains(id)) {
+        if (snapshot["readOnly"].toBool())
+            return "error: unavailable in recovery";
+        openHub(pages[id]);
+        return hubView ? "opened" : "error: hub unavailable";
+    }
     if (id == "dashboard.toggle") return drawer.toggle();
     if (id == "launcher.toggle" || id == "controls.toggle" || id == "notifications.toggle")
         return drawer.toggle(id.section('.', 0, 0));
