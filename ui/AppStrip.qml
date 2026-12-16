@@ -54,6 +54,7 @@ Grid {
                     shell.windowAction(tasks[0].id,tasks[0].active&&tasks[0].canMinimize ? "minimize":"focus","")
                 else shell.section("dock")
             }
+            Keys.onMenuPressed: shell.section("dock")
             TapHandler {acceptedButtons: Qt.RightButton; onTapped: shell.section("dock")}
             TapHandler {
                 acceptedButtons: Qt.MiddleButton
@@ -90,7 +91,7 @@ Grid {
         scope: "dock"
         width: strip.unit; height: strip.unit
         text: strip.entries.length>strip.limit?"…":"＋"
-        hint: "Application dock and pinning"
+        hint: qsTr("Application dock and pinning")
         onClicked: shell.section("dock")
     }
 }

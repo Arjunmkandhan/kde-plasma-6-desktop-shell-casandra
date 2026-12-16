@@ -3,7 +3,7 @@ Chip {
     id: button
     required property string label
     signal confirmed()
-    text: selected ? "Confirm " + label : label
+    text: selected ? qsTr("Confirm %1").arg(label) : label
     prominent: selected
     onClicked: {
         if (selected) { selected=false; confirmed() }

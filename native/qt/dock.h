@@ -18,6 +18,10 @@ class Dock final : public QObject {
     bool toggle();
     Q_INVOKABLE bool hasIcon(const QString &name) const;
     Q_INVOKABLE void scan();
+    Q_INVOKABLE void clearHistory() {
+        recent.clear();
+        emit changed();
+    }
     Q_INVOKABLE QVariantList find(QString query) const;
     static QVariantList rank(const QVariantMap &catalog, QString query, const QStringList &favorites,
                              const QStringList &recent);

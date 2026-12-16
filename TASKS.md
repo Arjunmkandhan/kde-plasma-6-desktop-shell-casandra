@@ -1,6 +1,6 @@
 # Casandra work queue
 
-**Phase 5 developer preview through T42 on main.** [T01–T08](docs/PHASE1.md), [T09–T14](docs/PHASE2.md), [T15–T18](docs/PHASE3.md), [T19–T32](docs/PHASE4.md) and [T33–T42](docs/PHASE5.md) have local evidence. Target sign-off remains open. T43–T48 have not started. Keep all work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. No CI workflows, runs or dispatch until the final gate after T48.
+**Phase 6 developer preview through T46 on main.** [T01–T08](docs/PHASE1.md), [T09–T14](docs/PHASE2.md), [T15–T18](docs/PHASE3.md), [T19–T32](docs/PHASE4.md), [T33–T42](docs/PHASE5.md) and [T43–T46](docs/PHASE6.md) have local evidence. Target sign-off remains open. T47–T48 have not started. Keep all work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. No CI workflows, runs or dispatch until the final gate after T48.
 
 [Requirements](docs/REQUIREMENTS.md) · [Delivery rules](docs/IMPLEMENTATION_PLAN.md) · [Test and benchmark protocol](docs/VERIFICATION.md)
 
@@ -97,6 +97,8 @@ T33–T42 are implemented for local preview. [Phase 5 evidence](docs/PHASE5.md) 
 | T42 | T33 | `integrations/calendar` and `mail`. Separate optional OAuth permissions and agenda links. | Deny mail while using calendar, revoke one account, verify timezone and retention. | N + D, 500 events and 20 offline refreshes |
 
 ### Phase 6 · Extension and accessibility
+
+T43–T46 are implemented for local preview. [Phase 6 evidence](docs/PHASE6.md) covers opt-in controls and automated checks. Mixed-output Wayland input, actual assistive technology and matched performance remain target checks.
 
 | ID | Needs | Deliverable and boundary | Acceptance test | Benchmark |
 |---|---|---|---|---|

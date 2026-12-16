@@ -87,9 +87,13 @@ void Media::configure(bool on, QString name) {
         reconcile();
     }
 }
-void Media::show(bool on) {
-    if (visible == on)
+void Media::show(bool foreground, bool metadata) {
+    progress = foreground;
+    bool on = foreground || metadata;
+    if (visible == on) {
+        updateTimer();
         return;
+    }
     visible = on;
     if (!visible)
         stop();
@@ -276,7 +280,7 @@ double Media::position() const {
 }
 void Media::updateTimer() {
     const auto p = current();
-    if (visible && p["PlaybackStatus"] == "Playing" && p.contains("Position")) {
+    if (visible && progress && p["PlaybackStatus"] == "Playing" && p.contains("Position")) {
         if (!ticker.isActive())
             ticker.start();
     } else

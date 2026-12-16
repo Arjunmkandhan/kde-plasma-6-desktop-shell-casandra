@@ -6,9 +6,9 @@ Card {
     id: keysCard
     required property var editor
     visible: editor.matches("keyboard shortcuts hotkeys bindings settings open workspaces dock toggle import export")
-    Title { text: "Global shortcuts" }
+    Title { text: qsTr("Global shortcuts") }
     Description {
-        text: "Casandra · Session-wide · Unbound by default. Select a slot and press a combination. Escape cancels capture. Changes require confirmation. Preview only validates them."
+        text: qsTr("Casandra · Session-wide · Unbound by default. Select a slot and press a combination. Escape cancels capture. Changes require confirmation. Preview only validates them.")
     }
     function bindKey(id,index,key,reset){
         let bindings=JSON.parse(JSON.stringify(editor.cfg.shortcuts))
@@ -22,7 +22,7 @@ Card {
     }
     property string report: ""
     Repeater {
-        model: ["settings.open","workspaces.open","dock.toggle","wallpaper.open","wallpaper.next","wallpaper.previous","motion.open","motion.toggle","dashboard.toggle","media.toggle","controls.toggle","notifications.toggle","launcher.toggle","accounts.open","communications.open","projects.open","study.open"]
+        model: ["settings.open","workspaces.open","dock.toggle","wallpaper.open","wallpaper.next","wallpaper.previous","motion.open","motion.toggle","dashboard.toggle","media.toggle","controls.toggle","notifications.toggle","launcher.toggle","accounts.open","communications.open","projects.open","study.open","widgets.open","providers.open"]
         delegate: ColumnLayout {
             id: binding
             enabled: ["controls.toggle","notifications.toggle","launcher.toggle"].includes(modelData) ?
@@ -34,10 +34,10 @@ Card {
             readonly property var keys: editor.cfg.shortcuts[modelData] || []
             Layout.fillWidth: true
             RowLayout {
-                Title { text: ({"settings.open":"Open settings","workspaces.open":"Show workspaces","dock.toggle":"Toggle dock","wallpaper.open":"Open wallpaper picker","wallpaper.next":"Next in playlist","wallpaper.previous":"Previous in playlist","motion.open":"Motion editor","motion.toggle":"Pause motion","dashboard.toggle":"Dashboard","media.toggle":"Media drawer","controls.toggle":"Controls","launcher.toggle":"Launcher","accounts.open":"Accounts","communications.open":"Communications","projects.open":"Developer projects","study.open":"Study timer","notifications.toggle":"Inbox"})[binding.modelData]; font.pixelSize: 14 }
+                Title { text: ({"settings.open":"Open settings","workspaces.open":"Show workspaces","dock.toggle":"Toggle dock","wallpaper.open":"Open wallpaper picker","wallpaper.next":"Next in playlist","wallpaper.previous":"Previous in playlist","motion.open":"Motion editor","motion.toggle":"Pause motion","dashboard.toggle":"Dashboard","media.toggle":"Media drawer","controls.toggle":"Controls","launcher.toggle":"Launcher","accounts.open":"Accounts","communications.open":"Communications","projects.open":"Developer projects","study.open":"Study timer","widgets.open":"Widget editor","providers.open":"Launcher providers","notifications.toggle":"Inbox"})[binding.modelData]; font.pixelSize: 14 }
                 Item { Layout.fillWidth: true }
-                Chip { text: "Test"; onClicked: keysCard.report=shell.action(binding.modelData) }
-                Chip { text: "Reset"; onClicked: keysCard.bindKey(binding.modelData,0,"",true) }
+                Chip { text: qsTr("Test"); onClicked: keysCard.report=shell.action(binding.modelData) }
+                Chip { text: qsTr("Reset"); onClicked: keysCard.bindKey(binding.modelData,0,"",true) }
             }
             Flow {
                 Layout.fillWidth: true
@@ -71,7 +71,7 @@ Card {
                                 }
                             }
                         }
-                        Chip { text: "×"; hint: "Clear binding"; width: 26; visible: !!binding.keys[index]; onClicked: keysCard.bindKey(binding.modelData,index,"",false) }
+                        Chip { text: "×"; hint: qsTr("Clear binding"); width: 26; visible: !!binding.keys[index]; onClicked: keysCard.bindKey(binding.modelData,index,"",false) }
                     }
                 }
             }
@@ -81,16 +81,16 @@ Card {
     EntryField {
         id: transfer
         Layout.fillWidth: true
-        placeholderText: "Paste or copy shortcut JSON"
+        placeholderText: qsTr("Paste or copy shortcut JSON")
         Accessible.name: placeholderText
     }
     Flow {
         Layout.fillWidth: true
         spacing: 4
-        Chip { text: "Check"; onClicked: keysCard.report=shell.keys.check(editor.cfg.shortcuts)||"No conflict detected" }
-        Chip { text: "Export"; onClicked: {transfer.text=shell.keys.exportKeys(editor.cfg.shortcuts);transfer.forceActiveFocus();transfer.selectAll()} }
+        Chip { text: qsTr("Check"); onClicked: keysCard.report=shell.keys.check(editor.cfg.shortcuts)||"No conflict detected" }
+        Chip { text: qsTr("Export"); onClicked: {transfer.text=shell.keys.exportKeys(editor.cfg.shortcuts);transfer.forceActiveFocus();transfer.selectAll()} }
         Chip {
-            text: "Import"
+            text: qsTr("Import")
             onClicked: {
                 const result=shell.keys.importKeys(transfer.text)
                 keysCard.report=result.error||"Imported for review"

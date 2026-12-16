@@ -1,4 +1,10 @@
 <RCC><qresource prefix="/">
+  <file>BoardTile.qml</file>
+  <file>DesktopBoard.qml</file>
+  <file>StudioSettings.qml</file>
+  <file>WidgetEditor.qml</file>
+  <file>LayoutTransfer.qml</file>
+  <file>ProviderEditor.qml</file>
   <file>Hub.qml</file>
   <file>AccountPage.qml</file>
   <file>LocalPage.qml</file>

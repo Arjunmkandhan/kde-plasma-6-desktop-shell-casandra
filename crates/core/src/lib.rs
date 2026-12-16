@@ -3,6 +3,7 @@ mod config;
 mod dashboard;
 mod design;
 mod desktop;
+mod extensions;
 mod hub;
 mod media;
 mod metrics;
@@ -10,6 +11,7 @@ mod motion;
 mod palette;
 mod picker;
 mod registry;
+mod search;
 mod services;
 #[cfg(test)]
 mod tests;
@@ -25,7 +27,9 @@ use std::{
     sync::Mutex,
 };
 
-const BINDABLE: [&str; 17] = [
+const BINDABLE: [&str; 19] = [
+    "widgets.open",
+    "providers.open",
     "launcher.toggle",
     "controls.toggle",
     "notifications.toggle",
@@ -44,7 +48,9 @@ const BINDABLE: [&str; 17] = [
     "motion.open",
     "motion.toggle",
 ];
-const ACTIONS: [&str; 19] = [
+const ACTIONS: [&str; 21] = [
+    "widgets.open",
+    "providers.open",
     "settings.open",
     "launcher.toggle",
     "controls.toggle",
@@ -99,6 +105,9 @@ enum Request {
         player: Value,
         action: String,
         value: Option<f64>,
+    },
+    Manifest {
+        document: String,
     },
     Preset {
         document: String,
@@ -204,6 +213,12 @@ impl Core {
                 action,
                 value,
             } => return media::plan(&player, &action, value),
+            Request::Manifest { document } => {
+                if self.readonly {
+                    return Err("Extensions disabled in recovery");
+                }
+                return Ok(json!({"manifest":extensions::parse(&document)?}));
+            }
             Request::Preset { document } => return design::parse(&document),
             Request::Colors => {
                 return Ok(self

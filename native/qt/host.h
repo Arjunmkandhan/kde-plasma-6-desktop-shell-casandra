@@ -11,6 +11,7 @@
 #include "services.h"
 #include "shortcuts.h"
 #include "sound.h"
+#include "studio.h"
 #include "weather.h"
 #include "windows.h"
 #include <QDateTime>
@@ -27,6 +28,7 @@ class Tray;
 class Host final : public QObject {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.casandra.Shell")
+    Q_PROPERTY(Studio *studio READ studio CONSTANT)
     Q_PROPERTY(Desktops *desks READ desktops CONSTANT)
     Q_PROPERTY(WindowFeed *windows READ windows CONSTANT)
     Q_PROPERTY(Shortcuts *keys READ keys CONSTANT)
@@ -62,6 +64,7 @@ class Host final : public QObject {
     Q_PROPERTY(QVariantList items READ items NOTIFY trayChanged)
     Q_PROPERTY(QString trayState READ trayState NOTIFY trayChanged)
   public:
+    Studio *studio() { return &extensions; }
     Desktops *desktops() { return &model; }
     WindowFeed *windows() { return &feed; }
     Shortcuts *keys() { return &bindings; }
@@ -78,6 +81,7 @@ class Host final : public QObject {
         return request({{"op", "actions"}})["actions"].toVariant().toStringList();
     }
     Q_INVOKABLE void chooseControl(QString id);
+    Q_INVOKABLE void chooseLayout(QString name);
     Q_INVOKABLE void favorite(QString id);
     Dashboard *dashboard() { return &drawer; }
     Weather *weather() { return &forecast; }
@@ -177,10 +181,13 @@ class Host final : public QObject {
     QStringList extra;
     QString control;
     void syncPlayback();
+    Studio extensions{&bar};
     Dashboard drawer{&bar};
     QVariantMap savedWeather;
     void updateConsumers();
     Hub *hub = nullptr;
+    void watchOutput(QScreen *screen);
+    void fitEditors();
     QPointer<QQuickView> hubView;
     QPointer<QQuickView> settings;
     QFutureWatcher<QJsonObject> writer;

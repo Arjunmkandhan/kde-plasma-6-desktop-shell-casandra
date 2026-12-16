@@ -1,6 +1,8 @@
 #include "host.h"
 #include <QJsonArray>
 #include <QApplication>
+#include <QLibraryInfo>
+#include <QTranslator>
 #include <QDBusConnection>
 #include <QDBusReply>
 #include <QDBusMessage>
@@ -72,6 +74,14 @@ int main(int argc, char **argv) {
         return 2;
     }
     QApplication app(argc, argv);
+    QTranslator qtMessages, shellMessages;
+    const QLocale locale;
+    if (qtMessages.load(locale, "qtbase", "_", QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
+        app.installTranslator(&qtMessages);
+    const auto locales = app.applicationDirPath() + "/../share/casandra/translations";
+    if (shellMessages.load(locale, "casandra", "_", locales))
+        app.installTranslator(&shellMessages);
+    app.setLayoutDirection(locale.textDirection());
     app.setDesktopFileName("io.github.casandra.Shell");
     app.setApplicationName("Casandra");
     app.setQuitOnLastWindowClosed(false);

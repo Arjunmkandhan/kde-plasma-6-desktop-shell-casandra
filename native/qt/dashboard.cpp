@@ -130,13 +130,11 @@ QString Dashboard::toggle(QString requested) {
         view = new QQuickView(origin->engine(), nullptr);
         view->QObject::setParent(this);
         view->setTransientParent(origin);
-        view->setScreen(origin->screen());
         view->setTitle("Casandra · Dashboard");
         view->setFlags(Qt::Popup | Qt::FramelessWindowHint);
         view->setResizeMode(QQuickView::SizeRootObjectToView);
         view->setColor(Qt::transparent);
         view->installEventFilter(this);
-        connect(origin->screen(), &QScreen::availableGeometryChanged, this, &Dashboard::arrange);
         connect(view, &QWindow::visibleChanged, this, [this](bool visible) {
             if (!visible) {
                 timer.stop();
@@ -147,6 +145,11 @@ QString Dashboard::toggle(QString requested) {
             }
             emit changed();
         });
+    }
+    if (auto output = origin->screen()) {
+        view->setScreen(output);
+        connect(output, &QScreen::availableGeometryChanged, this, &Dashboard::arrange,
+                Qt::UniqueConnection);
     }
     info = {{"user", qEnvironmentVariable("USER", QDir::home().dirName())},
             {"system", QSysInfo::prettyProductName()},

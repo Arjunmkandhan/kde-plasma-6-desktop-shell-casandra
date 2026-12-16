@@ -15,7 +15,7 @@ class Media final : public QObject {
   public:
     explicit Media(QDBusConnection connection = QDBusConnection::sessionBus());
     void configure(bool enabled, QString preferred);
-    void show(bool visible);
+    void show(bool visible, bool metadata = false);
     QVariantList players() const;
     QVariantMap current() const;
     QString status() const { return message; }
@@ -54,5 +54,6 @@ class Media final : public QObject {
     QTimer ticker, timeout;
     quint64 generation = 0, serial = 0;
     int pending = 0;
+    bool progress = false;
     bool enabled = false, visible = false, listening = false, command = false;
 };

@@ -3,14 +3,16 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 Rectangle {
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
     id: root
     ShellColors { id: colors }
     color: colors.canvas
     readonly property var sections: [
-        {label:"Accounts & Integrations", ids:["github","spotify","calendar","mail","whatsapp","telegram","discord"]},
-        {label:"Communications", ids:["events","phone"]},
-        {label:"Developer", ids:["projects","codeforces"]},
-        {label:"Study", ids:["tasks","notes","timer"]}
+        {label:qsTr("Accounts & Integrations"), ids:["github","spotify","calendar","mail","whatsapp","telegram","discord"]},
+        {label:qsTr("Communications"), ids:["events","phone"]},
+        {label:qsTr("Developer"), ids:["projects","codeforces"]},
+        {label:qsTr("Study"), ids:["tasks","notes","timer"]}
     ]
     readonly property var names: ({github:"GitHub",spotify:"Spotify",calendar:"Calendar",mail:"Gmail",
         whatsapp:"WhatsApp",telegram:"Telegram",discord:"Discord",events:"Events",phone:"KDE Connect",
@@ -82,7 +84,7 @@ Rectangle {
                     }
                 }
                 Description { visible: !!text; text: deskHub.status }
-                Description { visible: root.off; text:"Disabled. Saved data stays local. Enable to manage or remove it." }
+                Description { visible: root.off; text:qsTr("Disabled. Saved data stays local. Enable to manage or remove it.") }
                 Loader {
                     id: panel
                     objectName: "hub-content"

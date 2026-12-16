@@ -25,16 +25,16 @@ Card {
             icon.name: card.player.icon || ""
             icon.color: "transparent"
             display: AbstractButton.IconOnly
-            Accessible.name: "Media settings"
+            Accessible.name: qsTr("Media settings")
             onClicked: { shell.dashboard.dismiss(); shell.section("media") }
         }
-        Title { text: "Now playing" }
+        Title { text: qsTr("Now playing") }
     }
     Flow {
         Layout.fillWidth: true
         spacing: 4
         visible: card.media.players.length>0
-        Chip { text: "Auto"; selected: !card.media.selection; onClicked: card.media.select("") }
+        Chip { text: qsTr("Auto"); selected: !card.media.selection; onClicked: card.media.select("") }
         Repeater {
             model: card.media.players
             delegate: Chip {
@@ -65,7 +65,7 @@ Card {
         Slider {
             id: seek
             Layout.fillWidth: true
-            Accessible.name: "Seek in current track"
+            Accessible.name: qsTr("Seek in current track")
             property string capturedTrack: ""
             property string capturedPlayer: ""
             property bool dragging: false
@@ -102,27 +102,27 @@ Card {
         Flow {
             Layout.fillWidth: true
             spacing: 4
-            Chip { text: "Previous"; enabled: card.can && !!card.player.CanGoPrevious; onClicked: card.send("previous") }
+            Chip { text: qsTr("Previous"); enabled: card.can && !!card.player.CanGoPrevious; onClicked: card.send("previous") }
             Chip {
                 text: card.playing ? "Pause" : "Play"
                 prominent: true
                 enabled: card.can && !!(card.playing ? card.player.CanPause : card.player.CanPlay)
                 onClicked: card.send("play_pause")
             }
-            Chip { text: "Next"; enabled: card.can && !!card.player.CanGoNext; onClicked: card.send("next") }
+            Chip { text: qsTr("Next"); enabled: card.can && !!card.player.CanGoNext; onClicked: card.send("next") }
         }
         Flow {
             Layout.fillWidth: true
             spacing: 4
-            Chip { text: "Shuffle"; selected: !!card.player.Shuffle; enabled: card.can && card.player.Shuffle!==undefined; onClicked: card.send("shuffle") }
+            Chip { text: qsTr("Shuffle"); selected: !!card.player.Shuffle; enabled: card.can && card.player.Shuffle!==undefined; onClicked: card.send("shuffle") }
             Chip { text: "Repeat · "+(card.player.LoopStatus || "—"); enabled: card.can && !!card.player.LoopStatus; onClicked: card.send("repeat") }
         }
         RowLayout {
             visible: card.player.Volume!==undefined
-            Description { text: "Player volume" }
+            Description { text: qsTr("Player volume") }
             Slider {
                 Layout.preferredWidth: 140
-                Accessible.name: "Player volume"
+                Accessible.name: qsTr("Player volume")
                 enabled: card.can
                 value: Math.min(1,card.player.Volume || 0)
                 property string capturedPlayer: ""
@@ -134,5 +134,5 @@ Card {
             }
         }
     }
-    Chip { text: "Media settings"; onClicked: { shell.dashboard.dismiss(); shell.section("media") } }
+    Chip { text: qsTr("Media settings"); onClicked: { shell.dashboard.dismiss(); shell.section("media") } }
 }

@@ -3,6 +3,8 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 Rectangle {
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
     id: root
     property alias filter: search.text
     property bool recording: false
@@ -65,11 +67,11 @@ Rectangle {
         anchors.margins: 18
         spacing: colors.gap + 2
         RowLayout {
-            Title { text: "Casandra"; font.pixelSize: 25 }
+            Title { text: qsTr("Casandra"); font.pixelSize: 25 }
             Item { Layout.fillWidth: true }
             Chip {
-                text: "Stop shell"
-                hint: "Close Casandra and release the panel"
+                text: qsTr("Stop shell")
+                hint: qsTr("Close Casandra and release the panel")
                 enabled: !shell.saving
                 onClicked: shell.action("shell.disable")
             }
@@ -88,8 +90,8 @@ Rectangle {
             onTextChanged: Qt.callLater(()=>scroll.contentItem.contentY=0)
             objectName: "search"
             Layout.fillWidth: true
-            placeholderText: "Find a setting…"
-            Accessible.name: "Find a setting"
+            placeholderText: qsTr("Find a setting…")
+            Accessible.name: qsTr("Find a setting")
             focus: true
             leftPadding: 15
             color: colors.text
@@ -116,7 +118,7 @@ Rectangle {
                 Card {
                     id: appearance
                     visible: root.matches("bar position appearance floating edge top bottom left right size thickness")
-                    Title { text: "Bar placement" }
+                    Title { text: qsTr("Bar placement") }
                     RowLayout {
                         Repeater {
                             model: ["top","bottom","left","right"]
@@ -134,30 +136,30 @@ Rectangle {
                         Slider {
                             from: 40; to: 72; stepSize: 2
                             value: root.cfg.thickness
-                            Accessible.name: "Bar thickness"
+                            Accessible.name: qsTr("Bar thickness")
                             onMoved: root.edit("thickness",Math.round(value))
                         }
                     }
                     RowLayout {
-                        Chip { text: "Floating"; selected: root.cfg.floating; onClicked: root.edit("floating",!selected) }
+                        Chip { text: qsTr("Floating"); selected: root.cfg.floating; onClicked: root.edit("floating",!selected) }
 
                     }
                 }
                 MotionSettings { id: motionCard; editor: root }
                 Card {
                     visible: root.matches("clock time 24 hour seconds")
-                    Title { text: "Clock" }
+                    Title { text: qsTr("Clock") }
                     RowLayout {
                         Chip { text: "24-hour"; selected: root.cfg.military; onClicked: root.edit("military",!selected) }
-                        Chip { text: "Seconds"; selected: root.cfg.seconds; onClicked: root.edit("seconds",!selected) }
+                        Chip { text: qsTr("Seconds"); selected: root.cfg.seconds; onClicked: root.edit("seconds",!selected) }
                         Item { Layout.fillWidth: true }
                         Title { text: Qt.formatDateTime(shell.now,root.cfg.military ? "HH:mm" : "hh:mm AP"); visible: !root.cfg.disabled.includes("clock") }
                     }
                 }
                 Card {
                     visible: root.matches("widgets layout order position session casandra date time clock system tray")
-                    Title { text: "Widgets" }
-                    Description { text: "Move widgets within a section or select a different section. The settings button stays accessible." }
+                    Title { text: qsTr("Widgets") }
+                    Description { text: qsTr("Move widgets within a section or select a different section. The settings button stays accessible.") }
                     Repeater {
                         model: Object.keys(root.names)
                         delegate: ColumnLayout {
@@ -193,8 +195,8 @@ Rectangle {
                                     }
                                 }
                                 Item { Layout.fillWidth: true }
-                                Chip { text: "↑"; width: 32; enabled: widget.pos>0; hint: "Move earlier"; onClicked: root.relocate(widget.modelData,widget.zone,-1) }
-                                Chip { text: "↓"; width: 32; enabled: widget.pos<root.cfg[widget.zone].length-1; hint: "Move later"; onClicked: root.relocate(widget.modelData,widget.zone,1) }
+                                Chip { text: "↑"; width: 32; enabled: widget.pos>0; hint: qsTr("Move earlier"); onClicked: root.relocate(widget.modelData,widget.zone,-1) }
+                                Chip { text: "↓"; width: 32; enabled: widget.pos<root.cfg[widget.zone].length-1; hint: qsTr("Move later"); onClicked: root.relocate(widget.modelData,widget.zone,1) }
                             }
                             Description {
                                 text: "Position " + (widget.pos+1) + (widget.modelData==="tray" ? "   ·   " + shell.trayState : "")
@@ -206,17 +208,18 @@ Rectangle {
                     id: accountsCard
                     visible: root.matches("accounts integrations github spotify calendar mail gmail whatsapp telegram discord phone kde connect communications codeforces study notes tasks timer pomodoro developer projects")
                     enabled: !shell.state.readOnly
-                    Title { text: "Accounts & Integrations" }
-                    Description { text: "Connect only the services you choose. Hub changes save separately from appearance settings." }
+                    Title { text: qsTr("Accounts & Integrations") }
+                    Description { text: qsTr("Connect only the services you choose. Hub changes save separately from appearance settings.") }
                     Flow {
                         Layout.fillWidth: true
                         spacing: 5
-                        Chip { text: "Accounts"; objectName: "open-accounts"; onClicked: shell.openHub("github") }
-                        Chip { text: "Communications"; onClicked: shell.openHub("events") }
-                        Chip { text: "Developer"; onClicked: shell.openHub("projects") }
-                        Chip { text: "Study"; onClicked: shell.openHub("tasks") }
+                        Chip { text: qsTr("Accounts"); objectName: "open-accounts"; onClicked: shell.openHub("github") }
+                        Chip { text: qsTr("Communications"); onClicked: shell.openHub("events") }
+                        Chip { text: qsTr("Developer"); onClicked: shell.openHub("projects") }
+                        Chip { text: qsTr("Study"); onClicked: shell.openHub("tasks") }
                     }
                 }
+                StudioSettings { id: studioCard; editor: root }
                 ServiceSettings { id: serviceCard; editor: root }
                 DashboardSettings { id: dashboardCard; editor: root }
                 WorkspaceSettings { id: spacesCard; editor: root }
@@ -226,32 +229,33 @@ Rectangle {
                 ShortcutSettings { id: keysCard; editor: root }
                 Card {
                     visible: shell.items.length>0 && root.matches("system tray overflow items")
-                    Title { text: "All tray items" }
+                    Title { text: qsTr("All tray items") }
                     Repeater {
                         model: shell.items
                         delegate: RowLayout {
                             required property var modelData
                             Description { text: modelData.title }
-                            Chip { text: "Open"; onClicked: shell.trayAction(modelData.id,false) }
-                            Chip { text: "Menu"; onClicked: shell.trayAction(modelData.id,true) }
+                            Chip { text: qsTr("Open"); onClicked: shell.trayAction(modelData.id,false) }
+                            Chip { text: qsTr("Menu"); onClicked: shell.trayAction(modelData.id,true) }
                         }
                     }
                 }
                 Description {
-                    visible: !accountsCard.visible && !serviceCard.visible && !dashboardCard.visible && !motionCard.visible && !designCard.visible && !appearance.visible && !wallpaperCard.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
-                    text: "No matching settings"
+                    visible: !studioCard.visible && !accountsCard.visible && !serviceCard.visible && !dashboardCard.visible && !motionCard.visible && !designCard.visible && !appearance.visible && !wallpaperCard.visible && !keysCard.visible && !spacesCard.visible && !dockCard.visible && !windowsCard.visible && !root.matches("widgets layout order position session casandra date time clock system tray 24 hour seconds overflow items")
+                    text: qsTr("No matching settings")
                 }
             }
         }
-        RowLayout {
+        Flow {
+            Layout.fillWidth: true
+            spacing: 4
             enabled: !shell.saving
-            Chip { text: "Defaults"; onClicked: shell.defaults() }
-            Chip { text: "Undo"; enabled: shell.state.dirty; onClicked: shell.cancel() }
-            Item { Layout.fillWidth: true }
-            Chip { text: "Close"; onClicked: shell.closeSettings() }
+            Chip { text: qsTr("Defaults"); onClicked: shell.defaults() }
+            Chip { text: qsTr("Undo"); enabled: shell.state.dirty; onClicked: shell.cancel() }
+            Chip { text: qsTr("Close"); onClicked: shell.closeSettings() }
             Chip {
                 objectName: "save"
-                text: shell.saving ? "Saving…" : shell.bindingsDirty ? "Confirm and save" : "Save"
+                text: shell.saving ? qsTr("Saving…") : shell.bindingsDirty ? qsTr("Confirm and save") : qsTr("Save")
                 enabled: !shell.state.readOnly
                 prominent: true
                 onClicked: shell.bindingsDirty ? shell.confirmSave() : shell.save()

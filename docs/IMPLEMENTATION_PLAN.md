@@ -12,7 +12,7 @@
 | 3 · Design | T15–T18 | Existing picker and lock actions preserved, applied palette verified, fixed fallback usable and reduced motion tested. |
 | 4 · Daily use | T19–T32 | Dashboard, media, controls, notification strategy and launcher use real state. Hidden resources released. Measure idle impact before adding accounts. |
 | 5 · Integrations | T33–T42 | Consent, provider limitations, selective disable, external versus verified states, offline cache and revocation evidenced. No dependency on login for local tools. |
-| 6 · Extensibility | T43–T46 | Independent module replacement, safe-mode recovery, output migration, keyboard and accessibility checks pass. |
+| 6 · Extensibility | [T43–T46](PHASE6.md) | Independent module replacement, safe-mode recovery, output migration, keyboard and accessibility checks pass. |
 | 7 · Distribution | T47–T48 | Profile candidate on matched workloads, verify packages and rollback in isolation, complete notes and license review. Only then run final CI. |
 
 ## Working agreement

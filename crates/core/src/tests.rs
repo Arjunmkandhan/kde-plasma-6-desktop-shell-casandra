@@ -290,3 +290,46 @@ fn phase_three_preferences_round_trip_and_recovery_blocks_providers() {
     );
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn recovery_never_activates_saved_widget_or_launcher_grants() {
+    let d = std::env::temp_dir().join(format!("casandra-studio-{}", std::process::id()));
+    fs::create_dir(&d).unwrap();
+    let p = d.join("config.toml");
+    let mut c = Config::default();
+    c.studio.visible = true;
+    c.studio.search.enabled.push("developer".into());
+    c.studio.search.commands.push(search::Entry {
+        name: "Lab".into(),
+        value: "ssh trusted-host".into(),
+    });
+    let manifest = r#"{"id":"widget.local","title":"Local","api":1,"version":1,"kind":"label","text":"private caption","permissions":[]}"#;
+    c.studio.packages.push(extensions::Package {
+        manifest: extensions::parse(manifest).unwrap(),
+        enabled: true,
+    });
+    let first = save(&p, &c, None).unwrap();
+    let mut core = Core::default();
+    let snapshot = core
+        .dispatch(Request::Init {
+            path: p.clone(),
+            safe: true,
+        })
+        .unwrap();
+    assert_eq!(snapshot["config"]["studio"]["packages"], json!([]));
+    assert_eq!(snapshot["config"]["studio"]["search"]["enabled"], json!([]));
+    assert!(
+        core.dispatch(Request::Manifest {
+            document: manifest.into()
+        })
+        .is_err()
+    );
+    assert_eq!(load(&p).unwrap().0.studio, c.studio);
+    c.studio.selected = "Study".into();
+    save(&p, &c, Some(&first)).unwrap();
+    let backup = fs::read_to_string(p.with_extension("bak")).unwrap();
+    for text in ["[studio", "private caption", "trusted-host"] {
+        assert!(!backup.contains(text));
+    }
+    fs::remove_dir_all(d).unwrap();
+}

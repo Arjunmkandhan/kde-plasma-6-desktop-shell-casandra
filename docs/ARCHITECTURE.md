@@ -1,6 +1,6 @@
 # Architecture and module ownership
 
-**Phase 2 and planned extensions.** Casandra is a per-session companion. Rust owns state, policy, configuration, data adapters and action validation. Qt Quick owns UI, accessibility and frame scheduling. Minimal Qt/KF6 native code handles interfaces that require a Qt host. The [bridge ADR](adr/0001-bridge.md) selects one process for Phase 1. The diagram includes future work.
+**Phase 6 preview and planned extensions.** Casandra is a per-session companion. Rust owns state, policy, configuration, data adapters and action validation. Qt Quick owns UI, accessibility and frame scheduling. Minimal Qt/KF6 native code handles interfaces that require a Qt host. The [bridge ADR](adr/0001-bridge.md) selects one process for Phase 1. The diagram includes future work.
 
 The running entry point is `native/qt/main.cpp`. The CLI uses QCoreApplication and the session bus. The UI uses QApplication, QQuickView and embedded QML. Rust deserializes bounded JSON commands into typed requests behind a C ABI. A revisioned snapshot includes the current layout, read-only and dirty flags, and active provider requirements. Qt schedules the next aligned timer, owns the optional SNI and DBusMenu adapter and handles Wayland geometry. Save runs through QtConcurrent. Config and compiled module manifests live under `crates/core/src`. The six built-in widgets can be disabled without losing placement. No third-party loader is active.
 
@@ -20,6 +20,12 @@ flowchart TD
   Providers --> State["Snapshots and changes"]
   State --> Bridge
 ~~~
+
+## Phase 6 boundaries through T46
+
+- Rust `extensions.rs` validates closed API 1 manifests, placements, profile rules and grants before the existing revision-checked config writer runs. All renderers ship in the Qt resource bundle. Transfer accepts layout data referencing locally installed IDs.
+- Qt `studio.cpp` coalesces screen and power changes, binds the active profile to outputs and reports source demand to Host. Clock, weather and MPRIS reuse existing providers. Only visible memory tiles start sampling. The bar engine owns the shared QML context and outlives the widget views.
+- Rust `search.rs` supplies bounded results through an independent cancellation epoch. Qt debounces input and dispatches only the selected row from the current response. See [permissions and limits](PHASE6.md).
 
 ## Phase 5 boundaries through T42
 

@@ -18,6 +18,16 @@
 
 extern "C" int casandra_tick(qint64, bool);
 Host::Host(bool panel, QJsonObject initial) : snapshot(initial), isPanel(panel) {
+    connect(&extensions, &Studio::demandChanged, this, [this] {
+        timer.stop();
+        tick();
+        updateConsumers();
+    });
+    connect(qApp, &QGuiApplication::screenAdded, this, &Host::watchOutput);
+    for (auto screen : qApp->screens())
+        watchOutput(screen);
+    connect(qApp, &QGuiApplication::screenRemoved, this, &Host::fitEditors, Qt::QueuedConnection);
+    connect(&extensions, &Studio::error, this, &Host::showError);
     connect(&palette, &Palette::colorsChanged, this, &Host::updateStyles);
     savedServices = snapshot["config"].toObject()["services"].toObject().toVariantMap();
     connect(&players, &Media::changed, this, &Host::syncPlayback);
@@ -147,7 +157,7 @@ void Host::tick() {
     auto c = snapshot["config"].toObject();
     current = QDateTime::currentDateTime();
     emit clockChanged();
-    if (snapshot["time"].toBool()) {
+    if (snapshot["time"].toBool() || extensions.uses("clock") || extensions.uses("calendar")) {
         const bool seconds = c["seconds"].toBool() && !c["disabled"].toArray().contains("clock");
         timer.start(casandra_tick(current.toMSecsSinceEpoch(), seconds));
     }
@@ -167,10 +177,10 @@ void Host::updateConsumers() {
     // Preview never sends unsaved location edits. A revoke cancels immediately.
     const bool consent = allowed && weather["enabled"].toBool() && weather == savedWeather;
     forecast.configure(consent ? weather : QVariantMap());
-    forecast.show(drawer.opened() && drawer.page()=="home" &&
-                  !layout["collapsed"].toStringList().contains("weather"));
+    forecast.show(extensions.uses("weather") || (drawer.opened() && drawer.page() == "home" &&
+                                                 !layout["collapsed"].toStringList().contains("weather")));
     players.configure(allowed && media["enabled"].toBool(), media["preferred"].toString());
-    players.show(drawer.opened() && drawer.page()=="media");
+    players.show(drawer.opened() && drawer.page() == "media", extensions.uses("media"));
     const auto prefs = cfg["services"].toMap();
     const auto off = prefs["disabled"].toStringList();
     const auto visible = allowed && drawer.opened() ? drawer.page() : QString();
@@ -188,6 +198,7 @@ void Host::updateConsumers() {
         effective[k] = prefs[k].toBool() && savedServices[k].toBool();
     systemPage.select(visible == "controls" ? control : visible, allowed ? effective : QVariantMap{});
     const bool launcherOpen = visible == "launcher";
+    extensions.searchEnabled(launcherOpen);
     if (launcherOpen != searching) {
         searching = launcherOpen;
         apps.configure(launcherOpen, prefs["favorites"].toStringList());
@@ -213,6 +224,10 @@ void Host::apply(QJsonObject next) {
     snapshot = next;
     viewState = next.toVariantMap();
     const auto config = snapshot["config"].toObject();
+    if (!next["dirty"].toBool())
+        extensions.configure(next["readOnly"].toBool() ? QVariantMap{}
+                                                       : config["studio"].toObject().toVariantMap(),
+                             isPanel);
     if (!next["dirty"].toBool())
         savedWeather = config["weather"].toObject().toVariantMap();
     const auto prefs = config["services"].toObject().toVariantMap();
@@ -342,6 +357,18 @@ void Host::persist() {
         return request({{"op", "save"}, {"revision", s["revision"]}, {"config", s["config"]}});
     }));
 }
+void Host::watchOutput(QScreen *screen) {
+    connect(screen, &QScreen::availableGeometryChanged, this, &Host::fitEditors);
+}
+void Host::fitEditors() {
+    for (auto view : {settings.data(), hubView.data()}) {
+        if (!view || !view->screen())
+            continue;
+        const auto room = (view->screen()->availableSize() - QSize(24, 64)).expandedTo(QSize(1, 1));
+        view->setMinimumSize(QSize(view == settings ? 390 : 360, 380).boundedTo(room));
+        view->resize(view->size().boundedTo(room));
+    }
+}
 void Host::openHub(QString page) {
     if (snapshot["readOnly"].toBool())
         return;
@@ -369,6 +396,7 @@ void Host::openHub(QString page) {
             }
         });
     }
+    fitEditors();
     hub->show(page);
     hubView->showNormal();
     hubView->requestActivate();
@@ -388,6 +416,7 @@ void Host::openSettings() {
         settings->installEventFilter(this);
     }
     model.refresh();
+    fitEditors();
     settings->showNormal();
     emit editingChanged();
     settings->requestActivate();
@@ -446,6 +475,12 @@ QString Host::action(const QString &id) {
             return "error: unavailable in recovery";
         openHub(pages[id]);
         return hubView ? "opened" : "error: hub unavailable";
+    }
+    if (id == "widgets.open" || id == "providers.open") {
+        if (snapshot["readOnly"].toBool())
+            return "error: unavailable in recovery";
+        section(id == "widgets.open" ? "desktop widgets" : "launcher providers");
+        return settings ? "opened" : "error: settings unavailable";
     }
     if (id == "dashboard.toggle") return drawer.toggle();
     if (id == "launcher.toggle" || id == "controls.toggle" || id == "notifications.toggle")
@@ -522,6 +557,19 @@ void Host::syncPlayback() {
                          prefs["spectrum"] == savedServices["spectrum"];
     audio.configure(page == "controls" && control == "audio",
                     capture ? prefs["spectrum"].toString() : "off");
+}
+void Host::chooseLayout(QString name) {
+    if (snapshot["dirty"].toBool() || pending || snapshot["readOnly"].toBool())
+        return;
+    auto config = viewState["config"].toMap();
+    auto studio = config["studio"].toMap();
+    if (studio["selected"] == name)
+        return;
+    studio["selected"] = name;
+    config["studio"] = studio;
+    preview(config);
+    if (snapshot["dirty"].toBool())
+        save();
 }
 void Host::favorite(QString id) {
     if (snapshot["dirty"].toBool() || pending || snapshot["readOnly"].toBool()) {

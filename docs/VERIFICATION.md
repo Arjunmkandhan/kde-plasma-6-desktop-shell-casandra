@@ -1,6 +1,6 @@
 # Verification and performance contract
 
-**Preliminary runs** are in the [T33–T42 record](PHASE5.md), [T19–T32 record](PHASE4.md), [Phase 3 record](PHASE3.md), [Phase 2 record](PHASE2.md), [Phase 1 record](PHASE1.md) and [bridge ADR](adr/0001-bridge.md). The matched physical baseline is still required. The memory, CPU and refresh goals come from the brief. Other numeric thresholds below are proposed planning criteria for B5 calibration. Record changes and reasons before comparing candidates. A mock pass proves adapter behavior only.
+**Preliminary runs** are in the [T43–T46 record](PHASE6.md), [T33–T42 record](PHASE5.md), [T19–T32 record](PHASE4.md), [Phase 3 record](PHASE3.md), [Phase 2 record](PHASE2.md), [Phase 1 record](PHASE1.md) and [bridge ADR](adr/0001-bridge.md). The matched physical baseline is still required. The memory, CPU and refresh goals come from the brief. Other numeric thresholds below are proposed planning criteria for B5 calibration. Record changes and reasons before comparing candidates. A mock pass proves adapter behavior only.
 
 ## Common protocol
 

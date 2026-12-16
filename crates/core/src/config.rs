@@ -13,6 +13,7 @@ const LIMIT: u64 = 64 * 1024;
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub version: u32,
+    pub studio: super::extensions::Studio,
     pub style: String,
     pub dock_mode: String,
     pub icon_overrides: std::collections::BTreeMap<String, String>,
@@ -44,6 +45,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             version: 2,
+            studio: Default::default(),
             style: "pills".into(),
             dock_mode: "always".into(),
             icon_overrides: Default::default(),
@@ -139,6 +141,7 @@ impl Config {
                 return Err("Invalid or duplicate shortcut");
             }
         }
+        self.studio.validate()?;
         self.services.validate()?;
         for (id, module) in [
             ("launcher.toggle", "launcher"),
@@ -319,6 +322,9 @@ fn save_for<'a>(
         return Err("Profile changed outside Casandra. Restart to reload.");
     }
     let raw = toml::to_string_pretty(c).map_err(|_| "Cannot serialize settings")?;
+    if raw.len() as u64 > LIMIT {
+        return Err("Profile exceeds 64 KiB. Remove unused layouts or entries.");
+    }
     if let Some(previous) = old {
         if previous == raw {
             return Ok(raw);
@@ -326,6 +332,7 @@ fn save_for<'a>(
         // Restoring a backup must never silently restore weather consent or location.
         let mut backup: toml::Table =
             toml::from_str(&previous).map_err(|_| "Cannot prepare profile backup")?;
+        let extensions = backup.remove("studio").is_some();
         let weather = backup.remove("weather").is_some();
         let services = backup
             .get_mut("services")
@@ -343,7 +350,7 @@ fn save_for<'a>(
                 options.remove(id);
             }
         }
-        let backup = if weather || changed {
+        let backup = if extensions || weather || changed {
             toml::to_string_pretty(&backup).map_err(|_| "Cannot prepare profile backup")?
         } else {
             previous

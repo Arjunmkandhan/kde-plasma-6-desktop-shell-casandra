@@ -3,13 +3,15 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 Rectangle {
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
     id: root
     ShellColors { id: colors }
     readonly property var drawer: shell.dashboard
     readonly property var cfg: shell.state.config
     readonly property var tabs: (cfg.dashboard.tabs.length===3 ? cfg.dashboard.tabs.concat(shell.extraTabs) : cfg.dashboard.tabs)
         .filter(t=>t==="home" || t==="workspaces" || (t==="media" && cfg.media.enabled && !shell.state.readOnly) || shell.extraTabs.includes(t))
-    readonly property var names: ({home:"Today",media:"Media",workspaces:"Workspaces",controls:"Controls",metrics:"Performance",notifications:"Inbox",launcher:"Launch"})
+    readonly property var names: ({home:qsTr("Today"),media:qsTr("Media"),workspaces:qsTr("Workspaces"),controls:qsTr("Controls"),metrics:qsTr("Performance"),notifications:qsTr("Inbox"),launcher:qsTr("Launch")})
     color: colors.canvas
     radius: colors.radius + 4
     border.color: colors.line
@@ -37,10 +39,10 @@ Rectangle {
         anchors.margins: 14
         spacing: 10
         RowLayout {
-            Title { text: "Casandra"; font.pixelSize: 21 }
+            Title { text: qsTr("Casandra"); font.pixelSize: 21 }
             Item { Layout.fillWidth: true }
-            Chip { text: "Settings"; hint: "Dashboard settings"; onClicked: root.settings("dashboard") }
-            Chip { text: "×"; hint: "Close dashboard"; onClicked: root.drawer.dismiss() }
+            Chip { text: qsTr("Settings"); hint: qsTr("Dashboard settings"); onClicked: root.settings("dashboard") }
+            Chip { text: "×"; hint: qsTr("Close dashboard"); onClicked: root.drawer.dismiss() }
         }
         Flow {
             Layout.fillWidth: true
@@ -112,9 +114,30 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 4
                 visible: !shell.state.readOnly
-                Chip { text: "Study"; onClicked: shell.openHub("tasks") }
-                Chip { text: "Projects"; onClicked: shell.openHub("projects") }
-                Chip { text: "Accounts"; onClicked: shell.openHub("github") }
+                Chip { text: qsTr("Widgets"); onClicked: root.settings("desktop widgets") }
+                Chip { text: qsTr("Study"); onClicked: shell.openHub("tasks") }
+                Chip { text: qsTr("Projects"); onClicked: shell.openHub("projects") }
+                Chip { text: qsTr("Accounts"); onClicked: shell.openHub("github") }
+            }
+            Flow {
+                Layout.fillWidth: true
+                spacing: 4
+                visible: !shell.state.readOnly && root.cfg.studio.packages.length>0
+                enabled: !shell.state.dirty && !shell.saving
+                Repeater {
+                    model: parent.visible ? root.cfg.studio.layouts : []
+                    delegate: Chip {
+                        required property var modelData
+                        text: modelData.name
+                        selected: text===root.cfg.studio.selected
+                        hint: qsTr("Set manual widget profile to %1").arg(text)
+                        onClicked: shell.chooseLayout(text)
+                    }
+                }
+            }
+            Description {
+                visible: !shell.state.readOnly && root.cfg.studio.packages.length>0
+                text: qsTr("Active layout: %1 (%2)").arg(shell.studio.profile).arg(shell.studio.reason)
             }
             Repeater {
                 model: root.cfg.dashboard.cards.filter(c => !root.cfg.dashboard.collapsed.includes(c) &&
@@ -177,16 +200,16 @@ Rectangle {
                     Math.max(0,Math.floor((root.drawer.now.getTime()/1000-shell.weather.current.time)/60))+" min ago" : "")
             }
             RowLayout {
-                Chip { text: "Open-Meteo"; hint: "Weather data by Open-Meteo · CC BY 4.0"; onClicked: Qt.openUrlExternally("https://open-meteo.com/") }
-                Chip { text: "Retry"; enabled: shell.weather.retryable; onClicked: shell.weather.retry() }
-                Chip { text: "Edit"; onClicked: root.settings("weather") }
+                Chip { text: qsTr("Open-Meteo"); hint: qsTr("Weather data by Open-Meteo · CC BY 4.0"); onClicked: Qt.openUrlExternally("https://open-meteo.com/") }
+                Chip { text: qsTr("Retry"); enabled: shell.weather.retryable; onClicked: shell.weather.retry() }
+                Chip { text: qsTr("Edit"); onClicked: root.settings("weather") }
             }
         }
     }
     Component {
         id: spaces
         Card {
-            Title { text: "Workspaces" }
+            Title { text: qsTr("Workspaces") }
             Description { text: shell.desks.status || "Switch to a KWin desktop"; visible: !shell.desks.list.length || text.length > 0 }
             Repeater {
                 model: shell.desks.list
@@ -199,7 +222,7 @@ Rectangle {
                     onClicked: { shell.desks.perform("switch",modelData.id); root.drawer.dismiss() }
                 }
             }
-            Chip { text: "Workspace settings"; onClicked: root.settings("workspaces") }
+            Chip { text: qsTr("Workspace settings"); onClicked: root.settings("workspaces") }
         }
     }
 }

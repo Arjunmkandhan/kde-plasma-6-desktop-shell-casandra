@@ -99,6 +99,7 @@ static int checkPicker(Host &host, const QString &home) {
     return 0;
 }
 
+#include "studio.inc"
 int main(int argc, char **argv) {
     QTemporaryDir dir;
     REQUIRE(dir.isValid());
@@ -107,6 +108,9 @@ int main(int argc, char **argv) {
     REQUIRE(qputenv("HOME", home.toUtf8()));
     REQUIRE(qputenv("XDG_DATA_HOME", home.toUtf8()));
     QApplication app(argc, argv);
+    const bool rtl = argc >= 2 && QString(argv[1]) == "--studio-rtl";
+    if (rtl)
+        app.setLayoutDirection(Qt::RightToLeft);
     const auto path = dir.filePath("config.toml");
     auto init = request({{"op", "init"}, {"safe", false}, {"path", path}});
     Host host(false, init);
@@ -115,6 +119,8 @@ int main(int argc, char **argv) {
     QTest::qWait(100);
     auto bar = findView("Preview");
     REQUIRE(bar);
+    if (rtl || (argc >= 2 && QString(argv[1]) == "--studio"))
+        return studioChecks(host, bar, argc > 2 ? argv[2] : "");
     for (auto side : {"left", "right", "top", "bottom"}) {
         QRect area(-1366, 240, 960, 540);
         REQUIRE(area.contains(Dashboard::bounds(area, QRect(-1110, 245, 300, 72), side, QSize(800, 900))));

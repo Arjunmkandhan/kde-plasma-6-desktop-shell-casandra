@@ -1,8 +1,8 @@
 # Casandra
 
-A Rust-first companion for KDE Plasma 6 on Wayland. The **Phase 5 preview** adds optional integrations, communications, repository tools and a study hub. The bar, dashboard, workspaces and local media work without a login. Plasma and KWin stay in charge.
+A Rust-first companion for KDE Plasma 6 on Wayland. The **Phase 6 preview** adds an opt-in desktop widget editor, per-output layouts, launcher providers and keyboard controls. The bar, dashboard, workspaces and local media work without a login. Plasma and KWin stay in charge.
 
-[Phase 5 setup and tests](docs/PHASE5.md) · [Phase 4 tests and limits](docs/PHASE4.md) · [Phase 3 tests and limits](docs/PHASE3.md) · [Phase 2 tests and limitations](docs/PHASE2.md) · [Phase 1 record](docs/PHASE1.md) · [Next steps](CONTEXT.md)
+[Phase 6 setup and tests](docs/PHASE6.md) · [Phase 5 setup and tests](docs/PHASE5.md) · [Phase 4 tests and limits](docs/PHASE4.md) · [Phase 3 tests and limits](docs/PHASE3.md) · [Phase 2 tests and limitations](docs/PHASE2.md) · [Phase 1 record](docs/PHASE1.md) · [Next steps](CONTEXT.md)
 
 ## Build for local preview
 
@@ -30,6 +30,12 @@ ctest --test-dir build --output-on-failure
 scripts/preview --dry-run
 scripts/preview
 ~~~
+
+## Try Phase 6
+
+Search Settings for **desktop widgets**. Choose a template, review its access, install and place it. Resize on the grid or with the keyboard. Save a layout and switch from Today. Preview mode keeps the board inside Settings. Only panel mode can show widgets on the desktop after opt-in.
+
+Search Settings for **launcher providers**, enable Calculate and Save. Open Launch and enter `=7*(5-2)`. Press Enter to copy 21. See [the provider table and privacy limits](docs/PHASE6.md#t45--launcher-providers) for the other six options.
 
 ## Try the bar
 

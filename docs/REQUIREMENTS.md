@@ -37,6 +37,8 @@ P0 protects the system and enables the platform. P1 covers daily use. P2 covers 
 
 ## Detailed contracts
 
+[Widgets, layouts, launcher providers and access](PHASE6.md) documents the implemented scope of R18, R24 and R25 and remaining target checks.
+
 [Interaction design](EXPERIENCE.md) defines visual variants, settings and shortcuts. [Accounts](ACCOUNTS.md) defines login and privacy. [Compatibility](COMPATIBILITY.md) and [Reference analysis](REFERENCES.md) cover protected dependencies. [Verification](VERIFICATION.md) includes physical acceptance. Update this trace when a scope decision changes.
 
 ## Explicitly outside the first release
