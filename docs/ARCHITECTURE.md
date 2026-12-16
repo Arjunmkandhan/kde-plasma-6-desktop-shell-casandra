@@ -21,6 +21,11 @@ flowchart TD
   State --> Bridge
 ~~~
 
+## Phase 5 boundaries through T42
+
+- `hub.rs` owns bounded local tools, file persistence and projection of provider replies into display fields. `hub.cpp` runs these on workers, checks KDE Connect state and reads only selected projects. The transient Qt Quick view releases page contents on close. The timer can continue without the window.
+- `accounts.cpp` isolates KWallet calls, authorization, callbacks, refresh, fixed endpoints and private in-memory caches. QML receives display data and the temporary GitHub pairing code. Credentials stay outside the profile and renderer. Switching providers cancels pending requests. The [provider matrix](PHASE5.md) lists scope and verification limits.
+
 ## Phase 4 boundaries through T32
 
 - Rust `dashboard.rs` checks layout permutations, bounds and hidden cards. Qt `dashboard.cpp` owns the transient window and visible clock. `Dashboard.qml` shares the bar engine and loads one tab at a time. Workspace actions use the existing desktop adapter.

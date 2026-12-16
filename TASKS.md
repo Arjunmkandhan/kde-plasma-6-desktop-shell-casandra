@@ -1,6 +1,6 @@
 # Casandra work queue
 
-**Phase 4 developer preview through T32 on main.** [T01–T08](docs/PHASE1.md), [T09–T14](docs/PHASE2.md), [T15–T18](docs/PHASE3.md) and [T19–T32](docs/PHASE4.md) have local evidence. Target sign-off remains open. T33–T48 have not started. Keep all work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. No CI workflows, runs or dispatch until the final gate after T48.
+**Phase 5 developer preview through T42 on main.** [T01–T08](docs/PHASE1.md), [T09–T14](docs/PHASE2.md), [T15–T18](docs/PHASE3.md), [T19–T32](docs/PHASE4.md) and [T33–T42](docs/PHASE5.md) have local evidence. Target sign-off remains open. T43–T48 have not started. Keep all work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. No CI workflows, runs or dispatch until the final gate after T48.
 
 [Requirements](docs/REQUIREMENTS.md) · [Delivery rules](docs/IMPLEMENTATION_PLAN.md) · [Test and benchmark protocol](docs/VERIFICATION.md)
 
@@ -80,6 +80,8 @@ T19–T32 are implemented for local preview. [Evidence and remaining checks](doc
 | T32 | T09, T19 | `launcher`. Desktop-entry search, favorites, KRunner, action palette and native utilities. | Keyboard launch handles quoted paths safely. Existing KRunner plugins, Klipper and shortcuts work. | F + E, 5,000 entries and 100 queries |
 
 ### Phase 5 · Accounts and productivity
+
+T33–T42 are implemented for local preview. [Phase 5 evidence](docs/PHASE5.md) distinguishes local and private-bus checks from live account, phone and hardware tests. Telegram and Discord use official external clients. Optional TDLib and Discord OAuth are excluded. Keep the following release checks open until observed.
 
 | ID | Needs | Deliverable and boundary | Acceptance test | Benchmark |
 |---|---|---|---|---|

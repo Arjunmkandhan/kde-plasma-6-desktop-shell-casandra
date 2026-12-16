@@ -1,13 +1,14 @@
 # Casandra · resume here
 
-**15 December 2026 · Phase 4 preview through T32 on main.** T01–T32 implemented for local testing. Physical acceptance remains open. T33–T48 untouched. Commit and push only to `main`. No CI until after T48. Stop at the requested scope.
+**16 December 2026 · Phase 5 preview through T42 on main.** T01–T42 implemented for local testing. Physical acceptance remains open. T43–T48 untouched. Commit and push only to `main`. No CI until after T48. Stop at the requested scope.
 
 ## Resume in order
 
-1. Inspect status, branch and upstream. Read [T19–T32 evidence](docs/PHASE4.md), [TASKS](TASKS.md) and [requirements](docs/REQUIREMENTS.md). The private CONTEXT brief is primary. Nexus maps to Casandra. Later owner directions take precedence.
+1. Inspect status, branch and upstream. Read [Phase 5 evidence](docs/PHASE5.md), [TASKS](TASKS.md) and [requirements](docs/REQUIREMENTS.md). The private CONTEXT brief is primary. Nexus maps to Casandra. Later owner directions take precedence.
 2. Keep schema 2 defaults, fixed colors and unbound keys. [Phase 3](docs/PHASE3.md) covers the picker, applied palette, icons and motion. [Phase 2](docs/PHASE2.md) documents desktop and key ownership. Never publish personal data, profiles or raw logs.
 3. Dashboard supports legacy three-tab profiles plus Controls, Performance, Inbox and Launch. Weather requires a saved location. Remote art, local lyrics, output capture, history and sensors/GPU require separate saved grants. Never restore grants from backups. Keep the native notification server and audio session. The optional Pulse client uses pipewire-pulse. No accounts required.
-4. Local checks cover Rust, full and reduced Qt builds, private D-Bus fixtures, headless VLC and PulseAudio null sinks. No laptop deployment. Run [target preflight](docs/PREFLIGHT.md) and the [open checks](docs/PHASE4.md) including matched idle impact before accounts. Next planned work, **T33 only when authorized**, starts with [secure storage, consent and revocation](docs/ACCOUNTS.md). Update the handoff, evidence and queue at each stop.
+4. Settings → Accounts & Integrations opens the lazy hub. KWallet holds one grant per provider. Separate Google projects for Calendar and Gmail. No unattended account sync. WhatsApp, Telegram and Discord remain external. The private tools file is separate from profile exports. Never publish client files, device codes, account data or local notes.
+5. Rust, full/reduced Qt, isolated D-Bus, simulated HTTP and temporary Git checks cover the preview. Real account consent, KWallet, phone pairing and [target preflight](docs/PREFLIGHT.md) including matched performance remain open. No laptop deployment. **Next when authorized → Phase 6 T43**, the versioned declarative plugin contract, permission and lifecycle controls and safe mode. Update evidence and queue at each stop.
 
 ## Keep these invariants
 

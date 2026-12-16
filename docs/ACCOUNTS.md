@@ -1,6 +1,6 @@
 # Provider boundaries and acceptance
 
-All accounts are optional and off by default. Entry point is Settings → Accounts & Integrations. Never block the local UI on authentication. The references below establish candidate flows. Recheck official terms, supported platforms, registration requirements, redirect URLs, scopes and quotas immediately before each integration. No application or account has been registered or tested.
+All accounts are optional and off by default. Entry point is Settings → Accounts & Integrations. Never block the local UI on authentication. The references below establish candidate flows. Recheck official terms, supported platforms, registration requirements, redirect URLs, scopes and quotas immediately before each integration. See [Phase 5](PHASE5.md) for implemented paths and fixture evidence. No application registration or live authorization was performed.
 
 ## State and consent
 

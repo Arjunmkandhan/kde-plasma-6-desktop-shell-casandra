@@ -1,8 +1,8 @@
 # Casandra
 
-A Rust-first companion for KDE Plasma 6 on Wayland. The **Phase 4 preview** adds a dashboard, weather, media, desktop controls, resource readings, a notification inbox and an application launcher. Plasma and KWin stay in charge. Accounts come later.
+A Rust-first companion for KDE Plasma 6 on Wayland. The **Phase 5 preview** adds optional integrations, communications, repository tools and a study hub. The bar, dashboard, workspaces and local media work without a login. Plasma and KWin stay in charge.
 
-[Phase 4 tests and limits](docs/PHASE4.md) · [Phase 3 tests and limits](docs/PHASE3.md) · [Phase 2 tests and limitations](docs/PHASE2.md) · [Phase 1 record](docs/PHASE1.md) · [Next steps](CONTEXT.md)
+[Phase 5 setup and tests](docs/PHASE5.md) · [Phase 4 tests and limits](docs/PHASE4.md) · [Phase 3 tests and limits](docs/PHASE3.md) · [Phase 2 tests and limitations](docs/PHASE2.md) · [Phase 1 record](docs/PHASE1.md) · [Next steps](CONTEXT.md)
 
 ## Build for local preview
 
@@ -56,6 +56,15 @@ Click the clock, then choose a tab. Search **services** in Settings to turn each
 - **Inbox** uses Plasma for notifications and Do Not Disturb. Optional local history includes private text and starts with new events. Locking clears it. Clearing local history leaves Plasma's own history intact.
 - **Launch** searches by name, category or workspace. Use arrows and Enter, star an app to save it, or type `>` for Casandra commands. Finish editing settings before starring apps. KRunner remains available for its existing plugins.
 - Optional actions `controls.toggle`, `notifications.toggle` and `launcher.toggle` start unbound. Try `scripts/preview action launcher.toggle` while preview is running. See [provider limits and verification](docs/PHASE4.md#daily-services--t22t32).
+
+## Accounts and productivity
+
+Open **Settings → Accounts & Integrations**, or choose Study, Projects or Accounts on Today. Each hub page has its own Disable switch. Optional shortcuts are `accounts.open`, `communications.open`, `projects.open` and `study.open`. Try `scripts/preview action study.open` with the preview running.
+
+- **Accounts** supports GitHub device login and Spotify, Calendar and Gmail browser consent. Bring a registered client and unlock KWallet 6. Use **Test / sync** for a stored grant. WhatsApp, Telegram and Discord stay in their official clients. [Registration, permissions and removal](docs/PHASE5.md) explain each option.
+- **Communications** groups local notification events and offers confirmed actions for paired KDE Connect devices.
+- **Developer** reads Git status for selected trusted working trees with `/usr/bin/git`. Choose an installed editor or Konsole. Codeforces lookup is public and on demand.
+- **Study** saves notes, tasks, deadlines and timers locally. Save notes before leaving the page. The private tools file contains plain text. Keep credentials out of it.
 
 ## Try Phase 3
 
