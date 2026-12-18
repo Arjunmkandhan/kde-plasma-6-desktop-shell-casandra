@@ -3,6 +3,7 @@ static int studioChecks(Host &host, QQuickView *bar, const QString &dir) {
     REQUIRE(host.action("widgets.open") == "opened");
     auto view = findView("Settings");
     REQUIRE(view);
+    REQUIRE(view->rootObject()->property("mirrored").toBool() == QGuiApplication::isRightToLeft());
     auto get = [&](QString name) { return visualItem(view->rootObject(), name); };
     auto press = [&](QString name) {
         auto button = get(name);

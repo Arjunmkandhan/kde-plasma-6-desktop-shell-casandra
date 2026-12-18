@@ -3,7 +3,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 Rectangle {
-    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.enabled: shell.rightToLeft
     LayoutMirroring.childrenInherit: true
     id: root
     ShellColors { id: colors }
@@ -30,8 +30,8 @@ Rectangle {
             let p = item.parent
             while (p && p !== viewport.contentItem) p = p.parent
             if (!p) return
-            const y = item.mapToItem(viewport,0,0).y
-            viewport.contentItem.contentY += y < 0 ? y : Math.max(0,y+item.height-viewport.availableHeight)
+            const y = item.mapToItem(viewport,0,0).y;
+            (viewport.contentItem as Flickable).contentY += y < 0 ? y : Math.max(0,y+item.height-viewport.availableHeight)
         }
     }
     ColumnLayout {
@@ -83,7 +83,7 @@ Rectangle {
                         default: return home
                     }
                 }
-                onLoaded: { viewport.contentItem.contentY = 0; intro.restart() }
+                onLoaded: { (viewport.contentItem as Flickable).contentY = 0; intro.restart() }
                 ParallelAnimation {
                     id: intro
                     NumberAnimation { target: page; property: "opacity"; from: 0.5; to: 1; duration: motionTokens.panels }

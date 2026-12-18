@@ -13,7 +13,7 @@ case "${1:-preview}" in
             'Existing shortcuts, wallpaper settings and both owner installations stay in place.' \
             'Nothing was started.'
         exit 0 ;;
-    preview|safe-mode|panel|settings|disable|status|diagnose|actions|action|help) ;;
+    check-config|preview|safe-mode|panel|settings|disable|status|diagnose|actions|action|help) ;;
     *) echo 'Unknown command. Try scripts/preview help.' >&2; exit 2;;
 esac
 if ! test -x "$bin"; then

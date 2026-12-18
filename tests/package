@@ -1,0 +1,88 @@
+#!/bin/bash
+# Exercise only private trees and ephemeral developer keys. No live service calls.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+full=${1:-build}
+small=${2:-build-small}
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+umask 077
+mkdir "$work/home with spaces" "$work/run"
+for key in test wrong; do
+    openssl genpkey -algorithm Ed25519 -out "$work/$key.key"
+    openssl pkey -in "$work/$key.key" -pubout -out "$work/$key.pub"
+done
+scripts/package "$full" "$work/full" --version 0.1.0 --key "$work/test.key"
+scripts/package "$full" "$work/rebuilt" --version 0.1.0 --key "$work/test.key"
+diff -r "$work/full" "$work/rebuilt"
+scripts/package "$small" "$work/small" --version 0.1.1-test --key "$work/test.key" --channel experimental
+export HOME="$work/home with spaces" XDG_RUNTIME_DIR="$work/run"
+export XDG_DATA_HOME="$HOME/data" XDG_CONFIG_HOME="$HOME/config" XDG_STATE_HOME="$HOME/state" XDG_CACHE_HOME="$HOME/cache"
+export DBUS_SESSION_BUS_ADDRESS=disabled: DBUS_SYSTEM_BUS_ADDRESS=disabled:
+export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software PULSE_SERVER=unix:/nonexistent/casandra
+profile=$XDG_CONFIG_HOME/casandra/config.toml
+entry=$XDG_DATA_HOME/applications/io.github.casandra.Shell.desktop
+auto=$XDG_CONFIG_HOME/autostart/io.github.casandra.Shell.desktop
+bin=$HOME/.local/bin/casandra
+base=$HOME/.local/opt/casandra
+mkdir -p "$(dirname "$profile")" "$(dirname "$entry")"
+for f in kwinrc kglobalshortcutsrc plasma-org.kde.plasma.desktop-appletsrc skwd-wall; do
+    printf 'unchanged %s\n' "$f" >"$XDG_CONFIG_HOME/$f"
+    sha256sum "$XDG_CONFIG_HOME/$f" >>"$work/protected"
+done
+reject() { if "$@" >"$work/rejected" 2>&1; then echo 'Unexpected success' >&2; exit 1; fi; }
+install_version() { scripts/manage install "$work/$1" --trust "$work/test.pub" "${@:2}"; }
+install_version full --dry-run
+test ! -e "$base"
+reject scripts/manage install "$work/full" --trust "$work/wrong.pub"
+echo changed >>"$work/rebuilt/casandra"
+reject install_version rebuilt
+echo user >"$entry"
+reject install_version full
+grep -qx user "$entry"
+rm "$entry"
+for cycle in {1..10}; do
+    printf 'version = 0\nposition = "left"\n' >"$profile"
+    cp "$profile" "$work/legacy"
+    install_version full
+    scripts/manage verify
+    cmp "$profile" "$work/legacy"
+    test -x "$bin" && test -f "$entry" && test ! -e "$auto" || exit 1
+    "$bin" actions | grep -qx widgets.open
+    scripts/manage autostart on
+    grep -q ' panel$' "$auto"
+    printf 'version = 999\n' >"$profile"
+    reject install_version small
+    cmp "$bin" "$full/casandra"
+    grep -qx 'version = 999' "$profile"
+    printf 'version = 2\n[studio]\nvisible = true\n' >"${profile%.toml}.bak"
+    reject scripts/manage restore --replace-sha256 "$(sha256sum "$profile"|cut -d' ' -f1)"
+    cp "$work/legacy" "${profile%.toml}.bak"
+    reject scripts/manage restore --replace-sha256 0
+    scripts/manage restore --replace-sha256 "$(sha256sum "$profile"|cut -d' ' -f1)"
+    cmp "$profile" "$work/legacy"
+    install_version small
+    cmp "$bin" "$small/casandra"
+    grep -q ' panel$' "$auto"
+    scripts/manage rollback
+    cmp "$bin" "$full/casandra"
+    scripts/manage restore-panel
+    test ! -e "$auto"
+    if test "$cycle" = 1; then
+        cp "$entry" "$work/original"
+        echo edited >>"$entry"
+        reject scripts/manage uninstall
+        grep -qx edited "$entry"
+        cp "$work/original" "$entry"
+        echo outside >"$work/outside"
+        ln -s "$work/outside" "$auto"
+        reject scripts/manage autostart on
+        grep -qx outside "$work/outside"
+        unlink "$auto"
+    fi
+    scripts/manage uninstall
+    test ! -L "$bin" && test ! -e "$entry" && test ! -e "$base" || exit 1
+    cmp "$profile" "$work/legacy"
+    sha256sum --check --quiet "$work/protected"
+    echo "Lifecycle $cycle OK"
+done

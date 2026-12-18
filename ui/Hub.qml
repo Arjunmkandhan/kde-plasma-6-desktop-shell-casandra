@@ -3,7 +3,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 Rectangle {
-    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.enabled: shell.rightToLeft
     LayoutMirroring.childrenInherit: true
     id: root
     ShellColors { id: colors }
@@ -29,8 +29,8 @@ Rectangle {
             let parent = item.parent
             while (parent && parent !== scroll.contentItem) parent = parent.parent
             if (!parent) return
-            const y = item.mapToItem(scroll,0,0).y
-            scroll.contentItem.contentY += y < 0 ? y : Math.max(0,y+item.height-scroll.availableHeight)
+            const y = item.mapToItem(scroll,0,0).y;
+            (scroll.contentItem as Flickable).contentY += y < 0 ? y : Math.max(0,y+item.height-scroll.availableHeight)
         }
     }
     ColumnLayout {
@@ -91,13 +91,13 @@ Rectangle {
                     Layout.fillWidth:true
                     active: !!root.page && !!deskHub.data.disabled && !root.off
                     source: root.group===1?"Communications.qml":root.group===0 || root.page==="codeforces"?"AccountPage.qml":"LocalPage.qml"
-                    onLoaded: scroll.contentItem.contentY=0
+                    onLoaded: (scroll.contentItem as Flickable).contentY=0
                     Connections {
                         target: deskHub
                         function onPageChanged(){
                             panel.active=false
                             panel.active=Qt.binding(()=>!!root.page && !!deskHub.data.disabled && !root.off)
-                            scroll.contentItem.contentY=0
+                            (scroll.contentItem as Flickable).contentY=0
                         }
                     }
                 }

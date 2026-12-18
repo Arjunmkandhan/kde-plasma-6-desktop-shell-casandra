@@ -20,6 +20,7 @@
 #include <QPointer>
 #include <QQuickView>
 #include <QTimer>
+#include <QGuiApplication>
 
 QJsonObject request(QJsonObject command);
 inline constexpr auto service = "io.github.casandra.Shell";
@@ -28,6 +29,7 @@ class Tray;
 class Host final : public QObject {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "io.github.casandra.Shell")
+    Q_PROPERTY(bool rightToLeft READ rightToLeft CONSTANT)
     Q_PROPERTY(Studio *studio READ studio CONSTANT)
     Q_PROPERTY(Desktops *desks READ desktops CONSTANT)
     Q_PROPERTY(WindowFeed *windows READ windows CONSTANT)
@@ -64,6 +66,7 @@ class Host final : public QObject {
     Q_PROPERTY(QVariantList items READ items NOTIFY trayChanged)
     Q_PROPERTY(QString trayState READ trayState NOTIFY trayChanged)
   public:
+    bool rightToLeft() const { return QGuiApplication::isRightToLeft(); }
     Studio *studio() { return &extensions; }
     Desktops *desktops() { return &model; }
     WindowFeed *windows() { return &feed; }

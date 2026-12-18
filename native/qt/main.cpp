@@ -14,6 +14,19 @@
 
 static int command(const QStringList &args) {
     QTextStream out(stdout);
+    if (args == QStringList{"check-config"}) {
+        const auto root = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+        if (root.isEmpty())
+            return 1;
+        const auto result = request({{"op", "init"}, {"safe", false},
+                                     {"path", root + "/casandra/config.toml"}});
+        if (!result.contains("config") || result["readOnly"].toBool()) {
+            out << "Profile rejected. Original preserved. Check safe-mode before upgrading." << Qt::endl;
+            return 1;
+        }
+        out << "Profile accepted" << Qt::endl;
+        return 0;
+    }
     if (args == QStringList{"actions"}) {
         for (auto id : request({{"op", "actions"}})["actions"].toArray())
             out << id.toString() << Qt::endl;
@@ -21,7 +34,7 @@ static int command(const QStringList &args) {
     }
     if (args == QStringList{"--help"} || args == QStringList{"help"}) {
         out << "casandra [preview | panel | safe-mode | settings | status | disable | diagnose | "
-               "actions | action ID]\n";
+               "check-config | actions | action ID]\n";
         return 0;
     }
     if (args == QStringList{"diagnose"}) {

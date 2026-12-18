@@ -62,10 +62,11 @@ Card {
             x: sample.expanded ? 25 : sample.width - width - 25
         }
         AbstractButton {
+            id: motionButton
             objectName: "try-motion"
             anchors.fill: parent
             Accessible.name: "Preview motion"
-            background: Rectangle { color: "transparent"; radius: sample.radius; border.width: parent.visualFocus ? 2 : 0; border.color: card.colors.accent }
+            background: Rectangle { color: "transparent"; radius: sample.radius; border.width: motionButton.visualFocus ? 2 : 0; border.color: card.colors.accent }
             onClicked: sample.expanded = !sample.expanded
         }
     }

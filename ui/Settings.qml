@@ -3,9 +3,10 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
 Rectangle {
-    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.enabled: shell.rightToLeft
     LayoutMirroring.childrenInherit: true
     id: root
+    readonly property bool mirrored: LayoutMirroring.enabled
     property alias filter: search.text
     property bool recording: false
     ShellColors { id: colors }
@@ -23,7 +24,7 @@ Rectangle {
             if (!parent) return
             const y = item.mapToItem(scroll, 0, 0).y
             const delta = y < 0 ? y : Math.max(0, y+item.height-scroll.availableHeight)
-            if (delta) scroll.contentItem.contentY += delta
+            if (delta) (scroll.contentItem as Flickable).contentY += delta
         }
     }
     color: colors.canvas
@@ -87,7 +88,7 @@ Rectangle {
         }
         TextField {
             id: search
-            onTextChanged: Qt.callLater(()=>scroll.contentItem.contentY=0)
+            onTextChanged: Qt.callLater(()=>(scroll.contentItem as Flickable).contentY=0)
             objectName: "search"
             Layout.fillWidth: true
             placeholderText: qsTr("Find a setting…")

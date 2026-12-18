@@ -1,8 +1,8 @@
 # Casandra
 
-A Rust-first companion for KDE Plasma 6 on Wayland. The **Phase 6 preview** adds an opt-in desktop widget editor, per-output layouts, launcher providers and keyboard controls. The bar, dashboard, workspaces and local media work without a login. Plasma and KWin stay in charge.
+A Rust-first companion for KDE Plasma 6 on Wayland. The **Phase 7 developer preview** adds signed local packages, rollback and performance measurements. The bar, dashboard, workspaces and local media work without a login. Plasma and KWin stay in charge.
 
-[Phase 6 setup and tests](docs/PHASE6.md) · [Phase 5 setup and tests](docs/PHASE5.md) · [Phase 4 tests and limits](docs/PHASE4.md) · [Phase 3 tests and limits](docs/PHASE3.md) · [Phase 2 tests and limitations](docs/PHASE2.md) · [Phase 1 record](docs/PHASE1.md) · [Next steps](CONTEXT.md)
+[Phase 7 installation and measurements](docs/PHASE7.md) · [Phase 6 setup and tests](docs/PHASE6.md) · [Phase 5 setup and tests](docs/PHASE5.md) · [Phase 4 tests and limits](docs/PHASE4.md) · [Phase 3 tests and limits](docs/PHASE3.md) · [Phase 2 tests and limitations](docs/PHASE2.md) · [Phase 1 record](docs/PHASE1.md) · [Next steps](CONTEXT.md)
 
 ## Build for local preview
 
@@ -93,6 +93,10 @@ If you saved a Phase 1 layout, both new widgets start disabled. Enable **Workspa
 - **Shortcuts** — Search for `shortcuts`. Select a primary or alternate slot, press a combination, check conflicts and use **Confirm and save**. Copy or paste the JSON field for export and import. Preview validates and stores preferences. Only a panel registers saved keys. All start unbound. Reset clears an action. The shell removes its own unchanged registrations on graceful exit. After a crash verify the Casandra entry in KDE Shortcuts.
 
 The build directory alone may lack KWin window permissions. For an optional user-local test in a disposable KDE session, configure with `-DCMAKE_INSTALL_PREFIX="$HOME/.local"` **before** building, then run `cmake --install build`. This installs the dedicated executable and its desktop entry. The window-enabled entry requests only the Plasma window-management interface. KWin decides access. Never change permissions for an interpreter. Stop Casandra and remove only the two installed files recorded in `build/install_manifest.txt` to undo that test.
+
+## Local packages
+
+Use the [signed installation guide](docs/PHASE7.md#t48--signed-local-packages) for a dry run, versioned install, opt-in autostart, rollback and removal. Use a separate checkout or disposable home for tests. No stable binary is being distributed.
 
 ## Control and recovery
 

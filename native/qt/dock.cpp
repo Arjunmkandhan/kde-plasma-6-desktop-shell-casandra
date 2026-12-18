@@ -3,6 +3,7 @@
 #include <QIcon>
 #include <QtConcurrentRun>
 #include <QRegularExpression>
+#include <map>
 namespace {
 QString normalize(QString id) {
     if (id.endsWith(".desktop"))
@@ -184,12 +185,15 @@ QVariantList Dock::find(QString query) const {
 QVariantList Dock::rank(const QVariantMap &catalog, QString query, const QStringList &favorites,
                         const QStringList &recent) {
     query = query.trimmed().toCaseFolded().left(96);
-    QMultiMap<int, QString> best;
-    for (auto it = catalog.cbegin(); it != catalog.cend(); ++it) {
-        const auto entry = it.value().toMap();
-        const auto title = entry["name"].toString().toCaseFolded();
+    // Preserve the old newest-first ordering on equal scores. Visiting IDs in
+    // reverse lets us discard ties past the cutoff without allocating a node.
+    std::multimap<int, const QVariant *> best;
+    for (auto it = catalog.cend(); it != catalog.cbegin();) {
+        --it;
         int score = 0;
         if (!query.isEmpty()) {
+            const auto entry = it.value().toMap();
+            const auto title = entry["name"].toString().toCaseFolded();
             if (title.startsWith(query))
                 score = 0;
             else if (title.contains(query))
@@ -211,12 +215,17 @@ QVariantList Dock::rank(const QVariantMap &catalog, QString query, const QString
             score -= 30;
         else if (recent.contains(it.key()))
             score -= 15 - recent.indexOf(it.key());
-        best.insert(score, it.key());
-        if (best.size() > 24)
-            best.erase(std::prev(best.end()));
+        if (best.size() == 24) {
+            auto worst = std::prev(best.end());
+            if (score >= worst->first)
+                continue;
+            best.erase(worst);
+        }
+        best.emplace(score, &it.value());
     }
     QVariantList out;
-    for (const auto &id : best)
-        out.append(catalog[id]);
+    out.reserve(best.size());
+    for (const auto &row : best)
+        out.append(*row.second);
     return out;
 }

@@ -166,6 +166,16 @@ class NoticeTest : public QObject {
         }
         qInfo() << "100 searches, 5000 entries (ms)" << t.elapsed();
         QVERIFY(Dock::rank(catalog, "; echo unsafe", {}, {}).isEmpty());
+        // Equal scores retain descending ID order, including at the limit.
+        const auto ids = catalog.keys();
+        for (const QString &query : {QString(), QString("msclb")}) {
+            const auto rows = Dock::rank(catalog, query, {ids.first()}, {ids[1]});
+            QCOMPARE(rows.size(), 24);
+            QCOMPARE(rows[0].toMap()["id"].toString(), ids.first());
+            QCOMPARE(rows[1].toMap()["id"].toString(), ids[1]);
+            for (int n = 2; n < 24; ++n)
+                QCOMPARE(rows[n].toMap()["id"].toString(), ids[ids.size() + 1 - n]);
+        }
     }
     void captureEvidence() {
         QMap<int, QVariantMap> nodes;

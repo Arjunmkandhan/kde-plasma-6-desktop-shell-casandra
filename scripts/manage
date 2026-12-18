@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""User-only package management. No elevated privileges or edits to Plasma settings."""
+import argparse
+import contextlib
+import tomllib
+import fcntl
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+home = Path.home()
+config = Path(os.getenv("XDG_CONFIG_HOME") or home/".config")
+data = Path(os.getenv("XDG_DATA_HOME") or home/".local/share")
+base = home/".local/opt/casandra"
+link = home/".local/bin/casandra"
+desktop = data/"applications/io.github.casandra.Shell.desktop"
+auto = config/"autostart/io.github.casandra.Shell.desktop"
+profile = config/"casandra/config.toml"
+current = base/"current"
+record = base/"installation.json"
+payload = {"casandra", "preview.desktop", "inventory.json", "Cargo.lock", "NOTICES.md", "CHANGELOG.md"}
+expected = payload | {"manifest.json", "manifest.sig"}
+
+
+def require(condition, reason):
+    if not condition:
+        raise SystemExit(reason)
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def regular(path):
+    return path.is_file() and not path.is_symlink()
+
+
+def atomic(path, data=None, target=None):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=path.parent) as scratch:
+        tmp = Path(scratch)/"next"
+        if target is None:
+            tmp.write_bytes(data)
+        else:
+            tmp.symlink_to(target)
+        os.replace(tmp, path)
+
+
+def check_bundle(d, key):
+    require(not d.is_symlink() and d.is_dir() and {f.name for f in d.iterdir()} == expected
+            and all(regular(d/f) for f in expected), "Unexpected package contents")
+    subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", key, "-rawin",
+                    "-in", d/"manifest.json", "-sigfile", d/"manifest.sig"], check=True,
+                   stdout=subprocess.DEVNULL)
+    m = json.loads((d/"manifest.json").read_text())
+    require(m["format"] == 1 and m["channel"] in ("preview", "experimental")
+            and re.fullmatch(r"[0-9][0-9a-zA-Z.-]{0,62}", m["version"])
+            and m["files"] == {f: digest(d/f) for f in payload}, "Invalid bundle or digest")
+    return m["channel"] + "-" + m["version"]
+
+
+def desktop_file(d, panel=False):
+    lines = (d/"preview.desktop").read_text().splitlines()
+    where = str(link)
+    require(not any(c in where for c in '"$\n\r\x60\\%'), "Unsupported desktop Exec path")
+    for i, line in enumerate(lines):
+        if line.startswith("Exec="):
+            lines[i] = f'Exec="{where}" ' + ("panel" if panel else "preview")
+        if panel and line.startswith("Name="):
+            lines[i] = "Name=Casandra Panel"
+    if panel:
+        lines.append("OnlyShowIn=KDE;")
+    return ("\n".join(lines)+"\n").encode()
+
+
+def precheck(state):
+    # Never take over an existing entry or silently erase a user edit.
+    for p in [link, desktop, auto]:
+        old = state.get("owned", {}).get(str(p))
+        if old is None:
+            require(not os.path.lexists(p), f"Conflict at {p}")
+        elif p == link:
+            require(p.is_symlink() and str(p.readlink()) == old, "Launcher link changed")
+        else:
+            require(regular(p) and digest(p) == old, f"Changed entry preserved at {p}")
+    if state:
+        require(current.is_symlink() and str(current.readlink()) == state["active"], "Active link changed")
+        require(digest(base/"trusted.pem") == state["fingerprint"], "Signing key changed")
+        for name in state["versions"]:
+            require(re.fullmatch(r"(preview|experimental)-[0-9][0-9a-zA-Z.-]{0,62}", name)
+                    and check_bundle(base/name, base/"trusted.pem") == name, "Installed version changed")
+        require(state["active"] in state["versions"], "Unrecognized version")
+    else:
+        require(not base.exists() or not any(base.iterdir()), "Unmanaged installation directory")
+
+
+def write_state(state):
+    owned = {str(link): str(current/"casandra"), str(desktop): digest(desktop)}
+    if auto.exists():
+        owned[str(auto)] = digest(auto)
+    state["owned"] = owned
+    atomic(record, json.dumps(state, sort_keys=True, indent=2).encode())
+
+
+@contextlib.contextmanager
+def transaction():
+    # Keep the old targets in memory only. No personal configuration is journaled.
+    saved = {}
+    for path in (current, link, desktop, auto, base/"trusted.pem", record):
+        if path.is_symlink():
+            saved[path] = (None, path.readlink())
+        elif regular(path):
+            saved[path] = (path.read_bytes(), None)
+        else:
+            saved[path] = None
+    staged = []
+    try:
+        yield staged
+    except BaseException:
+        for path, old in saved.items():
+            if old is None:
+                path.unlink(missing_ok=True)
+            elif old[1] is not None:
+                atomic(path, target=old[1])
+            else:
+                atomic(path, old[0])
+        for path in staged:
+            for item in expected:
+                (path/item).unlink()
+            path.rmdir()
+        raise
+
+
+def stopped():
+    runtime = os.getenv("XDG_RUNTIME_DIR")
+    if runtime:
+        lock = Path(runtime)/"casandra.lock"
+        if regular(lock):
+            pid = lock.read_text().splitlines()[0]
+            require(pid.isdigit() and not Path("/proc", pid).exists(), "Stop Casandra before changing versions")
+
+
+def verify_config(binary, directory=config):
+    require(not profile.parent.is_symlink(), "Refusing a linked profile directory")
+    subprocess.run([binary, "check-config"], env=dict(os.environ, XDG_CONFIG_HOME=str(directory)),
+                   check=True, timeout=10)
+
+
+def activate(state, name):
+    d = base/name
+    verify_config(d/"casandra")
+    was_auto = str(auto) in state.get("owned", {})
+    preview = desktop_file(d)
+    old = state.get("active")
+    if name != old:
+        state.update(active=name, previous=old)
+    atomic(link, target=current/"casandra")
+    atomic(desktop, preview)
+    if was_auto:
+        atomic(auto, desktop_file(d, True))
+    atomic(current, target=name)
+    write_state(state)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    install = sub.add_parser("install")
+    install.add_argument("bundle", type=Path)
+    install.add_argument("--trust", required=True, type=Path, help="independently verified public key")
+    install.add_argument("--dry-run", action="store_true")
+    sub.add_parser("autostart").add_argument("mode", choices=("on", "off"))
+    sub.add_parser("restore").add_argument("--replace-sha256", required=True)
+    for cmd in ("rollback", "verify", "uninstall", "restore-panel"):
+        sub.add_parser(cmd)
+    args = parser.parse_args()
+    require(os.geteuid() != 0, "Run as a normal user")
+    require(all(p.is_absolute() for p in (home, config, data)), "Use absolute XDG paths")
+    require(not base.is_symlink() and not record.is_symlink(), "Unsafe install path")
+    os.umask(0o077)
+    # Lock without creating files, including for dry runs.
+    guard = os.open(home, os.O_DIRECTORY)
+    fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    state = json.loads(record.read_text()) if record.exists() else {}
+    cmd = args.action
+    if cmd == "restore-panel":
+        # The native panel was never hidden. Only stop a verified Casandra instance.
+        require(state and check_bundle(current.resolve(), base/"trusted.pem") == state["active"]
+                and digest(base/"trusted.pem") == state["fingerprint"], "Check installed package")
+        if str(auto) in state["owned"]:
+            require(regular(auto) and digest(auto) == state["owned"][str(auto)], "Autostart entry changed")
+            auto.unlink()
+            del state["owned"][str(auto)]
+            atomic(record, json.dumps(state, sort_keys=True).encode())
+        if subprocess.run([current/"casandra", "status"], timeout=5).returncode == 0:
+            subprocess.run([current/"casandra", "disable"], check=True, timeout=5)
+        print("Autostart off. Native panel configuration unchanged. Confirm the reserved edge is free.")
+        return
+    precheck(state)
+    if cmd == "install":
+        print(f"User package in {base}\nLauncher {link}\nDesktop entry {desktop}\nNo dependency, owner or Plasma changes.")
+        require(regular(args.trust), "Select a regular public key")
+        fingerprint = digest(args.trust)
+        require(not state or state["fingerprint"] == fingerprint, "Untrusted upgrade key")
+        name = check_bundle(args.bundle, args.trust)
+        dest = base/name
+        if os.path.lexists(dest):
+            require(name in state["versions"] and digest(dest/"manifest.json") == digest(args.bundle/"manifest.json"),
+                    "Use a new version for changed content")
+        if args.dry_run:
+            print(f"Verified {name}. Public key SHA256 {fingerprint}. No changes.")
+            return
+        stopped()
+        base.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if not state:
+            state = dict(fingerprint=fingerprint, versions=[])
+        with transaction() as staged:
+            if name not in state["versions"]:
+                with tempfile.TemporaryDirectory(dir=base) as tmp:
+                    stage = Path(tmp)/"bundle"
+                    shutil.copytree(args.bundle, stage, symlinks=True)
+                    require(check_bundle(stage, args.trust) == name and digest(args.trust) == fingerprint,
+                            "Staged bundle changed")
+                    (stage/"casandra").chmod(0o755)
+                    verify_config(stage/"casandra")
+                    if not state["versions"]:
+                        atomic(base/"trusted.pem", args.trust.read_bytes())
+                    stage.rename(dest)
+                    staged.append(dest)
+                    state["versions"].append(name)
+            activate(state, name)
+        print("Active", name)
+        return
+    require(state, "No managed installation")
+    if cmd == "verify":
+        verify_config(current/"casandra")
+        print("Verified", state["active"])
+    elif cmd == "autostart":
+        if args.mode == "on":
+            verify_config(current/"casandra")
+            atomic(auto, desktop_file(current, True))
+        else:
+            auto.unlink(missing_ok=True)
+        write_state(state)
+    elif cmd == "rollback":
+        stopped()
+        require(state.get("previous") in state["versions"], "No previous version")
+        with transaction():
+            activate(state, state["previous"])
+        print("Active", state["active"])
+    elif cmd == "restore":
+        stopped()
+        backup = profile.with_suffix(".bak")
+        require(regular(profile) and regular(backup) and digest(profile) == args.replace_sha256,
+                "Review the current profile and its .bak first")
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)/"casandra/config.toml"
+            target.parent.mkdir()
+            target.write_bytes(backup.read_bytes())
+            saved = tomllib.loads(target.read_text())
+            private = {"history", "remote_art", "lyrics", "spectrum", "sensors", "gpu"}
+            require("studio" not in saved and "weather" not in saved and
+                    private.isdisjoint(saved.get("services", {})), "Restore only a redacted backup")
+            verify_config(current/"casandra", tmp)
+            require(digest(profile) == args.replace_sha256, "Profile changed")
+            atomic(profile, target.read_bytes())
+    elif cmd == "uninstall":
+        stopped()
+        for path in (link, desktop, auto, current):
+            path.unlink(missing_ok=True)
+        for name in state["versions"]:
+            for f in expected:
+                (base/name/f).unlink()
+            (base/name).rmdir()
+        (base/"trusted.pem").unlink()
+        record.unlink()
+        if not any(base.iterdir()):
+            base.rmdir()
+        print("Removed managed files. Profiles and credentials preserved.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        sys.exit(str(error))

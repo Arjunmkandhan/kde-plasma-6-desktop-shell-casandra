@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Sample a steady user session. Never starts a desktop, changes a profile or polls a GPU."""
+import argparse
+import json
+import os
+import statistics
+import subprocess
+import time
+from pathlib import Path
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("mode", choices=["native", "minimal", "full", "preview", "soak"])
+parser.add_argument("--pid", type=int, help="running Casandra PID, omitted for native")
+parser.add_argument("--warmup", type=int, default=120)
+parser.add_argument("--seconds", type=int, default=60)
+parser.add_argument("--interval", type=int, default=5)
+parser.add_argument("--exercise", action="store_true", help="toggle drawers only in tests/isolated")
+a = parser.parse_args()
+if (a.mode == "native") != (a.pid is None) or a.warmup < 0 or not 1 <= a.interval <= a.seconds:
+    parser.error("use --pid for every mode except native and positive sample intervals")
+if a.exercise and (a.mode != "soak" or os.getenv("WAYLAND_DISPLAY") != "test-casandra"
+                  or os.getenv("XDG_RUNTIME_DIR") != os.path.expanduser("~/run")):
+    parser.error("drawer stress requires an isolated compositor")
+if a.mode == "soak":
+    a.seconds = max(28800, a.seconds)
+hz = os.sysconf("SC_CLK_TCK")
+
+
+def snapshot():
+    pss = {"shell": 0, "plasma": 0, "other": 0}
+    ticks = {}
+    unreadable = 0
+    found = False
+    for path in Path("/proc").glob("[0-9]*"):
+        try:
+            if path.stat().st_uid != os.getuid():
+                continue
+            name = (path / "comm").read_text().strip()
+            stat = (path / "stat").read_text().rsplit(")", 1)[1].split()
+            key = (path.name, stat[19])
+            cost = int(stat[11]) + int(stat[12])
+            group = "other"
+            if name == "casandra":
+                if int(path.name) != a.pid:
+                    raise SystemExit("unexpected second instance or active native baseline")
+                found = key
+                group = "shell"
+            elif name in ("plasmashell", "kwin_wayland", "kglobalacceld", "kded6"):
+                group = "plasma"
+            value = next(int(row.split()[1]) for row in (path / "smaps_rollup").read_text().splitlines()
+                         if row.startswith("Pss:"))
+            pss[group] += value
+            ticks[key] = (group, cost)
+        except (OSError, StopIteration, UnicodeError):
+            unreadable += 1
+    if a.pid and found not in ticks:
+        raise SystemExit("Casandra exited or PSS unavailable")
+    available = next(int(s.split()[1]) for s in Path("/proc/meminfo").read_text().splitlines()
+                     if s.startswith("MemAvailable:"))
+    return time.monotonic(), found, pss, ticks, unreadable, available
+
+
+time.sleep(a.warmup)
+start, identity, memory, previous, missed, avail = snapshot()
+print(json.dumps(dict(mode=a.mode, warmup_s=a.warmup, target_s=a.seconds, pss_kib=memory,
+                      mem_available_kib=avail, unreadable=missed)), flush=True)
+last = start
+step = 0
+samples = [memory["shell"]]
+total = {k: 0 for k in memory}
+while last - start < a.seconds:
+    if a.exercise:
+        action = ("dashboard", "launcher", "media", "controls", "notifications")[step % 5]
+        for _ in range(2):
+            subprocess.run([f"/proc/{a.pid}/exe", "action", action + ".toggle"],
+                           check=True, timeout=5, stdout=subprocess.DEVNULL)
+            time.sleep(.2)
+    time.sleep(max(0, min(last + a.interval, start + a.seconds) - time.monotonic()))
+    now, current, memory, costs, missed, avail = snapshot()
+    if current != identity:
+        raise SystemExit("PID changed")
+    delta = {k: 0 for k in memory}
+    for key in costs.keys() & previous.keys():
+        group, value = costs[key]
+        delta[group] += value - previous[key][1]
+    for group in total:
+        total[group] += delta[group]
+    samples.append(memory["shell"])
+    print(json.dumps(dict(elapsed_s=round(now-start, 3), pss_kib=memory, mem_available_kib=avail,
+                          cpu_one_core_pct={k: round(100*v/hz/(now-last), 4) for k, v in delta.items()},
+                          unreadable=missed, churn=len(costs.keys() ^ previous.keys()))), flush=True)
+    last, previous = now, costs
+    step += 1
+print(json.dumps(dict(median_shell_kib=statistics.median(samples), peak_shell_kib=max(samples),
+                      cpu_one_core_pct={k: round(100*v/hz/(last-start), 4) for k, v in total.items()},
+                      seconds=round(last-start, 3), mode=a.mode)))
