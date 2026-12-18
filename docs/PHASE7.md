@@ -36,25 +36,9 @@ Use [the matched protocol](VERIFICATION.md). Run `benchmarks/session native` wit
 
 ## T48 · Signed local packages
 
-Use Python 3.11+, OpenSSL 3, binutils, the locked Cargo cache and the [build dependencies](../README.md#build-for-local-preview). Run from this checkout as your ordinary user. Keep a private Ed25519 key outside the repository. For local testing only, create one once in a new private directory and retain the public key separately.
+Follow the [installation guide](INSTALL.md#install-for-your-user) for the signing key, dry run and activation commands. The [update guide](../README.md#update-from-github) covers fetching new source, rebuilding and switching versions. Existing installations should keep their original signing key.
 
-~~~bash
-umask 077
-keys=$(mktemp -d "$HOME/casandra-keys.XXXXXXXX")
-openssl genpkey -algorithm Ed25519 -out "$keys/local.key"
-openssl pkey -in "$keys/local.key" -pubout -out "$keys/local.pub"
-sha256sum "$keys/local.pub"
-scripts/package build build-local-package --version 0.1.0 --key "$keys/local.key"
-scripts/manage install build-local-package --trust "$keys/local.pub" --dry-run
-~~~
-
-Verify the public key fingerprint independently. The signature protects the manifest, including hashes for the binary, desktop template, notices, changelog, dependency inventory and Cargo.lock. Signing a build yourself records your trust in that build. Never sign unknown binaries. Check the dry run before intentionally installing.
-
-~~~bash
-scripts/manage install build-local-package --trust "$keys/local.pub"
-scripts/manage verify
-"$HOME/.local/bin/casandra" preview
-~~~
+The signature covers the manifest, which includes hashes for the binary, desktop template, notices, changelog, dependency inventory and Cargo.lock. Verify the public key fingerprint independently. Sign only builds you trust.
 
 The version store is `~/.local/opt/casandra`. A stable executable link and XDG application entry launch preview. The desktop entry carries the compiled window request if available. Existing unmanaged paths and edited entries block changes. No shared packages or KDE files are rewritten. A version switch uses a staged copy, verifies the profile without saving, and atomically replaces the current link. Ordinary errors revert managed targets. A power loss during a multi-file update can require inspecting the installation record before repair.
 

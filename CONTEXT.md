@@ -2,6 +2,8 @@
 
 **18 December 2026 · Phase 7 developer candidate through T48.** Main only. All five [final CI jobs](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/actions/runs/50219110892) passed on `a22a6fd`. Physical acceptance and stable release remain open.
 
+[User setup and updates](README.md) · [Distro packages and recovery](docs/INSTALL.md) · [Daily use](docs/USAGE.md) · [Developer index](docs/README.md)
+
 ## Resume in order
 
 1. Inspect status, branch and upstream. Read [Phase 7 evidence](docs/PHASE7.md), [TASKS](TASKS.md) and [requirements](docs/REQUIREMENTS.md). The private CONTEXT brief is primary. Nexus maps to Casandra. Later owner directions take precedence.
