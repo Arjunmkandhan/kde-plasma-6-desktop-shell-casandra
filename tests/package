@@ -48,7 +48,8 @@ for cycle in {1..10}; do
     scripts/manage verify
     cmp "$profile" "$work/legacy"
     test -x "$bin" && test -f "$entry" && test ! -e "$auto" || exit 1
-    "$bin" actions | grep -qx widgets.open
+    "$bin" actions >"$work/actions"
+    grep -Fxq widgets.open "$work/actions"
     scripts/manage autostart on
     grep -q ' panel$' "$auto"
     printf 'version = 999\n' >"$profile"

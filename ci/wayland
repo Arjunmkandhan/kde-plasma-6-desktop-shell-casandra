@@ -20,6 +20,7 @@ run() {
 run tests/bridge/session
 run tests/session
 run tests/edges
+run tests/widgets
 run tests/startup
 run tests/recovery
 run build/tray-test

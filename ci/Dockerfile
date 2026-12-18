@@ -9,7 +9,11 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     plasma-wayland-protocols liblayershellqtinterface-dev layer-shell-qt libdbusmenu-lxqt-dev \
     dbus dbus-daemon systemd pulseaudio pulseaudio-utils vlc-bin vlc-plugin-base \
     kwin-wayland kwin-common kglobalacceld libgl1-mesa-dri libegl-mesa0 xkb-data \
-    && rm -rf /var/lib/apt/lists/* && useradd -m -u 12000 tester
-ENV PATH="/opt/rust/bin:${PATH}" CARGO_NET_OFFLINE=true HOME=/home/tester CARGO_HOME=/home/tester/.cargo
+    && rm -rf /var/lib/apt/lists/*
+# Virtual outputs need no realtime scheduling. Drop Debian's file capability
+# in this image so the normal unprivileged Docker bounding set is sufficient.
+RUN if [ -n "$(getcap /usr/bin/kwin_wayland)" ]; then setcap -r /usr/bin/kwin_wayland; fi
+RUN useradd -m -u 12000 tester
+ENV LANG=C.UTF-8 PATH="/opt/rust/bin:${PATH}" CARGO_NET_OFFLINE=true HOME=/home/tester CARGO_HOME=/home/tester/.cargo
 USER tester
 WORKDIR /home/tester
