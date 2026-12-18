@@ -1,0 +1,96 @@
+name: Casandra final verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/verification-request']
+permissions:
+  contents: read
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify candidate, locked dependencies and Rust
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          rustup show active-toolchain
+          cargo fetch --locked
+          ci/checks
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --locked --workspace --release -- --nocapture
+          cargo build --locked --workspace --release --no-default-features
+          cargo build --locked --workspace --release --all-features
+  supply:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c
+        with:
+          tool: cargo-audit,cargo-deny
+      - run: cargo audit
+      - run: cargo deny --locked check
+        if: always()
+  desktop:
+    name: Desktop / ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [full, reduced, packaging]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Fetch pinned test dependency
+        if: matrix.suite == 'full'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: Arjunmkandhan/kde-plasma-6-dynamic-desktops
+          ref: cf295c1aaa44889816db8e3e000c34762adfaf08
+          path: owner
+          persist-credentials: false
+      - name: Prepare Debian 13 toolchain
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p "$RUNNER_TEMP/src" "$RUNNER_TEMP/owner"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/src"
+          if test -d owner; then mv owner "$RUNNER_TEMP/owner/checkout"; fi
+          cargo fetch --locked
+          docker build -t casandra-ci -f ci/Dockerfile ci
+      - name: Run disconnected as a disposable user
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          set -euo pipefail
+          rust=$(dirname "$(dirname "$(rustup which rustc)")")
+          mkdir -p "$RUNNER_TEMP/owner/checkout"
+          docker run --name verify --network none --shm-size 1g \
+            -v "$rust:/opt/rust:ro" -v "$HOME/.cargo/registry:/registry:ro" \
+            -v "$RUNNER_TEMP/src:/src:ro" -v "$RUNNER_TEMP/owner/checkout:/owner:ro" \
+            casandra-ci /src/ci/container "$SUITE"
+      - name: Collect synthetic UI images and JUnit reports
+        if: always() && matrix.suite != 'packaging'
+        run: |
+          mkdir -p reports
+          for dir in build build-small; do
+            docker cp "verify:/home/tester/source/$dir/results.xml" reports/ 2>/dev/null || true
+            docker cp "verify:/home/tester/source/$dir/screens" reports/ 2>/dev/null || true
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && matrix.suite != 'packaging'
+        with:
+          name: ${{ matrix.suite }}-verification
+          path: reports/
+          retention-days: 7
+          if-no-files-found: warn

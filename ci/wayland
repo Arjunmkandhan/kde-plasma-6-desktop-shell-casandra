@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+owner=$(realpath "${1:?path to the pinned owner checkout}")
+test "$(git -C "$owner" rev-parse HEAD)" = cf295c1aaa44889816db8e3e000c34762adfaf08
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+# Build in scratch. Never execute a script in the user's KWin session.
+git -C "$owner" archive HEAD | tar -x -C "$tmp"
+python3 "$tmp/tools/build.py"
+(cd "$tmp/dist"; sha256sum -c ../releases/0.5.0/SHA256SUMS)
+python3 -m zipfile -e "$tmp/dist/dynamicdesktops-0.5.0.kwinscript" "$tmp/owner"
+tests/bridge/build
+failed=0
+run() {
+    echo "Isolated test $*"
+    timeout 240 tests/isolated "$@" || { echo "FAILED $*"; failed=1; }
+}
+run tests/bridge/session
+run tests/session
+run tests/edges
+run tests/startup
+run tests/recovery
+run build/tray-test
+export CASANDRA_TEST_OWNER_DIR="$tmp/owner"
+run build/desktop-test full
+run build/window-test
+exit "$failed"

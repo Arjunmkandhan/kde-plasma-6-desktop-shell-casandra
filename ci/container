@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+# Run as the image's unprivileged account with the workspace mounted read-only.
+mkdir -p source .cargo
+cp -r /registry .cargo/
+cp -r /src/. source/
+cd source
+git config --global --add safe.directory /owner
+case "$1" in
+  full|reduced)
+    ci/native "$1"
+    if [[ $1 == full ]]; then
+        ci/bridge
+        ci/services
+        ci/wayland /owner
+    fi
+    ;;
+  packaging)
+    gitleaks detect --redact --no-git --no-banner --source .
+    ci/checks
+    for variant in full small; do
+        flag=ON
+        if [[ $variant == small ]]; then flag=OFF; fi
+        cmake -S . -B "build-$variant" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCASANDRA_TESTS=OFF \
+            -DCASANDRA_TRAY="$flag" -DCASANDRA_WINDOWS="$flag" -DCASANDRA_AUDIO="$flag"
+        cmake --build "build-$variant" --parallel 2
+    done
+    tests/package build-full build-small
+    ;;
+  *) exit 2 ;;
+esac

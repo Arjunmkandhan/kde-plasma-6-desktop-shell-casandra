@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Check documentation links, packaged QML, lockfile provenance and reviewed build-script set."""
+import json
+import re
+import subprocess
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+def check(ok, reason):
+    if not ok:
+        raise SystemExit(reason)
+
+for file in [*Path(".").glob("*.md"), *Path("docs").rglob("*.md")]:
+    for link in re.findall(r'\]\(([^\s)]+)\)',file.read_text()):
+        if ":" not in link and not link.startswith("#"):
+            check((file.parent/link.split("#")[0]).exists(),f"{file} broken link {link}")
+files = [n.text for n in ET.parse("ui/ui.qrc").iter("file") if n.text.endswith(".qml")]
+check(sorted(files)==sorted(f.name for f in Path("ui").glob("*.qml")), "QML inventory differs from resources")
+meta=json.loads(subprocess.check_output(["cargo","metadata","--format-version","1","--offline","--locked"]))
+build_scripts=set()
+for dep in meta["packages"]:
+    if dep["source"] is None:
+        check(dep["name"]=="casandra-core","Unexpected path dependency")
+        continue
+    check(dep["source"]=="registry+https://github.com/rust-lang/crates.io-index","Unexpected dependency origin")
+    check(dep["license"] in {"MIT","(MIT OR Apache-2.0) AND Unicode-3.0","Unlicense OR MIT","MIT OR Apache-2.0","Apache-2.0 OR MIT"}, "Review dependency license "+dep["name"])
+    if any("custom-build" in t["kind"] for t in dep["targets"]):
+        build_scripts.add(dep["name"])
+check(build_scripts=={"libc","proc-macro2","quote","serde","serde_core","serde_json","zmij"},"Review changed build scripts")
+print("Verified local links,",len(files),"QML resources,",len(meta["packages"])-1,"Rust dependencies and",len(build_scripts),"build scripts")

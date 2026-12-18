@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tests/bridge/build
+g++ -std=c++17 -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined \
+    tests/bridge/probe.cpp build-probe/model.a -o build-probe/checked \
+    $(pkg-config --cflags --libs Qt6Quick Qt6DBus) -lLayerShellQtInterface
+export ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1
+export DBUS_SESSION_BUS_ADDRESS=disabled: QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
+build-probe/checked
+build-probe/checked build-probe/service

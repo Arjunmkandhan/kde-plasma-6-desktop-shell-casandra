@@ -96,7 +96,7 @@ Rectangle {
                         target: deskHub
                         function onPageChanged(){
                             panel.active=false
-                            panel.active=Qt.binding(()=>!!root.page && !!deskHub.data.disabled && !root.off)
+                            panel.active=Qt.binding(()=>!!root.page && !!deskHub.data.disabled && !root.off);
                             (scroll.contentItem as Flickable).contentY=0
                         }
                     }

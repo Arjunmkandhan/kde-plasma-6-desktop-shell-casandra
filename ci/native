@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+case "${1:?full or reduced}" in
+  full) dir=build; features=ON ;;
+  reduced) dir=build-small; features=OFF ;;
+  *) exit 2 ;;
+esac
+export CARGO_NET_OFFLINE=true
+qt=${QT_TOOLS:-/usr/lib/qt6/bin}
+cmake -S . -B "$dir" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCASANDRA_TESTS=ON \
+  -DCASANDRA_TRAY=$features -DCASANDRA_WINDOWS=$features -DCASANDRA_AUDIO=$features
+cmake --build "$dir" --parallel "${JOBS:-2}"
+for define in TRAY WINDOWS PULSE; do
+    active=OFF
+    if grep -q -- "-DCASANDRA_$define" "$dir/build.ninja"; then active=ON; fi
+    test "$features" = "$active" || { echo "Unexpected $define=$active"; exit 1; }
+done
+"$dir/casandra" actions | grep -Fx settings.open
+if "$dir/casandra" action shell.disable extra; then exit 1; fi
+CASANDRA_BUILD_DIR="$dir" scripts/preview --dry-run
+ctest --test-dir "$dir" --no-tests=error --timeout 300 -V --output-junit results.xml
+if grep -Eq 'SKIP +:|qrc:/.*qml:[0-9]+:' "$dir/Testing/Temporary/LastTest.log"; then
+    echo 'A test skipped coverage or emitted a QML diagnostic'
+    exit 1
+fi
+export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software DBUS_SESSION_BUS_ADDRESS=disabled: DBUS_SYSTEM_BUS_ADDRESS=disabled:
+export PULSE_SERVER=unix:/nonexistent/casandra
+"$qt/qmllint" --unqualified info -W 0 ui/*.qml tests/bridge/Probe.qml 2>"$dir/lint.log" || {
+    grep -E '^(Warning|Error):' "$dir/lint.log" || tail "$dir/lint.log"
+    exit 1
+}
+"$qt/qmltestrunner" -input tests/quick
+mkdir -p "$dir/screens"
+QT_SCALE_FACTOR=1.25 "$dir/ui-test" --studio "$dir/screens"
+for view in studio providers board; do test -s "$dir/screens/$view.png"; done
