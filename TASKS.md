@@ -1,6 +1,6 @@
 # Casandra work queue
 
-**Phase 7 developer candidate through T48 on main.** [T01–T08](docs/PHASE1.md), [T09–T14](docs/PHASE2.md), [T15–T18](docs/PHASE3.md), [T19–T32](docs/PHASE4.md), [T33–T42](docs/PHASE5.md) and [T43–T46](docs/PHASE6.md) have local evidence. Target sign-off remains open. See [T47–T48](docs/PHASE7.md) for benchmark limits, installation and remaining target gates. Keep all work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. CI is now at the owner-authorized final gate.
+**Phase 7 developer candidate through T48 on main.** [T01–T08](docs/PHASE1.md), [T09–T14](docs/PHASE2.md), [T15–T18](docs/PHASE3.md), [T19–T32](docs/PHASE4.md), [T33–T42](docs/PHASE5.md) and [T43–T46](docs/PHASE6.md) have local evidence. Target sign-off remains open. See [T47–T48](docs/PHASE7.md) for benchmark limits, installation and remaining target gates. Keep all work on `main`. Keep [CONTEXT.md](CONTEXT.md) current at each stop. Use local checks during development. The [final CI run](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/actions/runs/50219110892) passed all five jobs on `a22a6fd`.
 
 [Requirements](docs/REQUIREMENTS.md) · [Delivery rules](docs/IMPLEMENTATION_PLAN.md) · [Test and benchmark protocol](docs/VERIFICATION.md)
 
@@ -118,4 +118,4 @@ Implementation is present. Local profiling, package verification and the disposa
 
 ## Final gate · CI only after all tasks
 
-After T48 and a recorded disposition for every optional capability, run the [final CI matrix](docs/VERIFICATION.md) on the completed candidate. No workflow file, automatic trigger or remote run before that point. Inspect the actual result, correct failures and rerun affected checks at this gate. Keep the real-session checklist separate. Do not publish a stable build on a failing gate or call outstanding physical checks passed.
+The [run report](docs/PHASE7.md#final-ci-results) records the tested SHA, fixes and limits. For a changed candidate, repeat the [final CI matrix](docs/VERIFICATION.md) and verify every job. The next outstanding work is the [real-session checklist](docs/VERIFICATION.md#real-session-acceptance-all-pending) on the target laptop.

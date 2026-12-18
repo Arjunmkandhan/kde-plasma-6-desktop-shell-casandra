@@ -1,6 +1,6 @@
 # Casandra · resume here
 
-**18 December 2026 · Phase 7 developer candidate through T48.** Main only. Full final CI authorized. Physical acceptance and stable release remain open.
+**18 December 2026 · Phase 7 developer candidate through T48.** Main only. All five [final CI jobs](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/actions/runs/50219110892) passed on `a22a6fd`. Physical acceptance and stable release remain open.
 
 ## Resume in order
 
@@ -9,7 +9,7 @@
 3. Dashboard supports legacy three-tab profiles plus Controls, Performance, Inbox and Launch. Weather requires a saved location. Remote art, local lyrics, output capture, history and sensors/GPU require separate saved grants. Never restore grants from backups. Keep the native notification server and audio session. The optional Pulse client uses pipewire-pulse. No accounts required.
 4. Settings → Accounts & Integrations opens the lazy hub. KWallet holds one grant per provider. Separate Google projects for Calendar and Gmail. No unattended account sync. WhatsApp, Telegram and Discord remain external. The private tools file is separate from profile exports. Never publish client files, device codes, account data or local notes.
 5. Settings → Desktop widgets and Launcher providers are opt-in. API 1 grants one built-in source or a plain label. Layout exports carry placements and timing only. Keep the desktop click-through, power rules read-only, searches bounded and stale replies discarded. Never export grants. Test output changes, native handoffs, assistive tech and input on real KWin.
-6. Verify the final gate on the candidate SHA. Use [the test contract](docs/VERIFICATION.md) for open target work including paired native/minimal/full measurements and the eight-hour soak. Keep account consent and owner checks separate. No laptop deployment, official key or distribution license. Never treat offscreen results as physical proof.
+6. Next, start with the [read-only target preflight](docs/PREFLIGHT.md). Use [the test contract](docs/VERIFICATION.md) for open target work including paired native/minimal/full measurements and the eight-hour soak. Keep account consent and owner checks separate. No laptop deployment, official key or distribution license. Never treat offscreen results as physical proof.
 
 ## Keep these invariants
 

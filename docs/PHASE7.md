@@ -77,3 +77,25 @@ The version store is `~/.local/opt/casandra`. A stable executable link and XDG a
 | Accounts, phone and communications | Offline adapters and error paths. No live OAuth tokens, phone pairing or account writes in verification. |
 | GPU, battery, accessibility, mixed outputs, lock, real wallpaper and physical latency | Require the target checklist. No certification from software rendering. |
 | Public distribution, optional deb, store and unverified provider capabilities | Deferred. No publishing or system installation. |
+
+## Final CI results
+
+[GitHub Actions run 50219110892](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/actions/runs/50219110892) completed successfully on 18 December 2026 at commit [`a22a6fdd5da5111ec2eb0736f6cc87d48fd9d719`](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/commit/a22a6fdd5da5111ec2eb0736f6cc87d48fd9d719). All five jobs passed. None were skipped.
+
+| Job | Verified workload |
+|---|---|
+| [Rust](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/actions/runs/50219110892/job/154882056105) | Format, Clippy with warnings denied, 34 release tests passed with zero ignored, locked builds with no default features and with all features |
+| [Supply chain](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/actions/runs/50219110892/job/154882056126) | Cargo audit and deny passed for advisories, bans, licenses and sources |
+| [Reduced desktop](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/actions/runs/50219110892/job/154882055779) | Tray, window management and Pulse support compiled out. All eight CTest suites, QML lint, keyboard confirmation and label tests passed |
+| [Full desktop](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/actions/runs/50219110892/job/154882056223) | All eight CTest suites and Qt Quick checks with optional modules built in. Bridge probes under AddressSanitizer and UndefinedBehaviorSanitizer with leak detection off. Private D-Bus and nine isolated KWin test invocations |
+| [Packaging](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/actions/runs/50219110892/job/154882056250) | Gitleaks found no leaks in the source snapshot. Checked links, 39 QML resources, 21 Rust dependencies and seven build scripts. All ten signed package lifecycle cycles passed |
+
+Both desktop jobs exercised preview, weather, palette, grouping, services, hub, studio and right-to-left studio. They uploaded JUnit reports and synthetic screenshots for seven days. The studio workload included 30 tiles, 20 scale factors, 100 focus moves and 100 superseded queries.
+
+The full job exercised all panel edges, the widget margin regression, 20 forced exits, 100 tray menu cycles, Dynamic Desktops 0.5.0 delegation, shortcut registration, pinned launch, window controls and 50 virtual output moves. The 11 status responses took 68–76 ms on this runner. This measures IPC readiness. It does not measure time to first visible frame.
+
+Private service checks included account storage fixtures, player lifecycle, VLC playback control, and 32 synthetic Pulse streams with 100 mute updates. Headless VLC logged an unavailable global hotkeys interface. Its MPRIS test passed. Physical media keys remain unverified. The build emitted upstream Plasma protocol version warnings, and the artifact action logged Node deprecation warnings.
+
+[First run](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/actions/runs/50217130137) exposed QML layout sizing issues. The [second run](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/actions/runs/50217816328) exposed a container scheduling capability conflict and a packaging pipeline that could close early. We corrected layout sizing, removed the KWin capability only inside the test image and consumed the full inventory. [Run 50218488627](https://github.com/Arjunmkandhan/kde-plasma-6-desktop-shell-casandra/actions/runs/50218488627) passed before the additional widget alignment fix. The final run above covers that fix.
+
+The [real-session checks](VERIFICATION.md#real-session-acceptance-all-pending) remain open. The CI desktop used Debian 13, virtual outputs and disposable profiles. No personal account, installed shell customization or production signing key participated.
