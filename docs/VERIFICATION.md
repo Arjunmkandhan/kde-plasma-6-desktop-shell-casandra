@@ -38,15 +38,17 @@ Record a result as **task / SHA / environment / workload / baseline / measured r
 
 ## End-only CI
 
-Until the final gate use local checks for the changed slice. After T48 introduce a manual final workflow, first verify candidate SHA and trigger once. Reruns for failures remain at the final gate. No live credentials, destructive commands, user profiles or publication in CI.
+The [final workflow](../.github/workflows/final.yml) is available under Actions → Casandra final verification → Run workflow on main. A deliberate update to `.github/verification-request` on main also launches it. Ordinary code or documentation edits alone do not. Verify the commit SHA before relying on the result. No live credentials, real user profiles or release publishing in CI.
+
+The desktop jobs build in Debian 13 containers. Test processes run without root or network access. The disposable compositor has no scheduling capability. The two UI jobs archive JUnit results and synthetic screenshots for seven days. Keep these artifacts distinct from pixel comparisons on a physical display.
 
 | Job | Scope |
 |---|---|
-| Rust | Pinned toolchain, `cargo fmt --all -- --check`, Clippy with warnings denied, locked workspace tests, minimal and full feature builds, config migration and property tests |
+| Rust | Pinned toolchain, `cargo fmt --all -- --check`, Clippy with warnings denied, locked workspace tests, minimal and full feature builds, config migration and bounded input tests |
 | Native and UI | Compatible Qt builds, CTest, bridge sanitizers where supported, qmllint, Qt Quick Test, deterministic visual fixtures and accessibility checks |
 | Integration | Private bus and recorded adapters, contract/reconnect/load tests, isolated nested KWin when available. Explicitly mark unsupported display tests pending. |
-| Supply chain | Dependency notices, lockfile and unsafe code review, audit/deny checks, secret scanning and reviewed build scripts |
-| Packaging | Rebuild, compare artifacts, clean install/update/rollback/remove in disposable profiles, checksum verification and documentation link checks |
-| Performance | Reproducible microbenchmarks with approved tolerances. Hosted timings do not certify the physical GPU, power or desktop. |
+| Supply chain | Declared crate licenses, lockfile origins, Cargo audit and deny, source secret scan and build-script inventory. Unsafe code review remains manual |
+| Packaging | Compare two signed packages from the same binary, clean install/update/rollback/remove in disposable profiles, checksum verification and documentation link checks |
+| Performance | Log catalog, grouping, startup and UI workloads. Match tolerances on the target. Hosted timings do not certify the physical GPU, power or desktop. |
 
 Record run URL, candidate SHA and actual conclusions. No release while mandatory checks fail. A skipped job is not a pass.

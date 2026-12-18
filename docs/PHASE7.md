@@ -24,6 +24,10 @@ One sequential idle sample per configuration used the software offscreen preview
 
 Zero means no accumulated scheduler tick in the interval. These are process samples, with no Plasma session for comparison. They cannot certify the 150/300 MiB and 1% incremental goals, real GPU behavior, KWin presentation or battery cost.
 
+### Widget regression
+
+In a local QEMU guest with the max CPU model, virtual KWin 6.3.6 and software painting, a desktop widget surface at x=53 crashed the compositor. The board now pads its transparent surface to a 16-pixel boundary and applies the corresponding offset to the content. Both x=53 and x=160 passed in that guest after the change. The hosted test checks the padded margin, input region and compositor survival at x=53. Fractional scaling still needs physical verification.
+
 ### Repeat on the target
 
 Use [the matched protocol](VERIFICATION.md). Run `benchmarks/session native` without Casandra, then `benchmarks/session minimal --pid PID` or `benchmarks/session full --pid PID` using the actual shell PID and the matching saved profile. The labels do not configure the machine. Repeat in alternating order five times per workload on AC and battery. The sampler emits JSON lines without window titles, paths or process names. It groups PSS and CPU, reports system memory availability, unreadable processes and churn. CPU deltas count processes present at both endpoints. Check short-lived children separately. Compare controls including the sampler itself. Use `tests/isolated tests/startup` for response latency only.

@@ -177,6 +177,13 @@ void Studio::rebuild() {
             }
             if (rows.isEmpty() || bounds.isEmpty())
                 continue;
+            // KWin 6.3's software compositor can fail painting an unaligned
+            // layer in a virtual session. Pad only the transparent backing
+            // surface. DesktopBoard subtracts its origin from each unchanged tile.
+            constexpr int alignment = 16;
+            bounds.setLeft(bounds.left() / alignment * alignment);
+            const int end = (bounds.right() + alignment) / alignment * alignment;
+            bounds.setRight(qMin(end, screen->size().width()) - 1);
             auto v = new QQuickView(bar->engine(), nullptr);
             v->setScreen(screen);
             v->setColor(Qt::transparent);

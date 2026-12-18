@@ -26,6 +26,9 @@ done
 # Ensure the compositor survives the first presentation and a separate command.
 sleep 2
 grep -q 'casandra-widgets' "$log"
+# One grid column is 53 pixels on this output. The transparent surface
+# starts at 48 and DesktopBoard keeps the five-pixel local offset.
+grep -Fq 'set_margin(150, 0, 0, 48)' "$log"
 grep -q 'set_exclusive_zone(-1)' "$log"
 grep -q 'add(-2, -2, 1, 1)' "$log"
 test "$(grep -c 'set_keyboard_interactivity(0)' "$log")" -ge 2
