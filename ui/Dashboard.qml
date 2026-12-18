@@ -160,7 +160,7 @@ Rectangle {
         Card {
             RowLayout {
                 Rectangle {
-                    width: 44; height: 44; radius: 22; color: colors.tint
+                    Layout.preferredWidth: 44; Layout.preferredHeight: 44; radius: 22; color: colors.tint
                     Title {
                         anchors.centerIn: parent
                         visible: avatar.status !== Image.Ready

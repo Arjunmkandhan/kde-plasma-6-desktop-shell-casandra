@@ -10,6 +10,7 @@ git -C "$owner" archive HEAD | tar -x -C "$tmp"
 python3 "$tmp/tools/build.py"
 (cd "$tmp/dist"; sha256sum -c ../releases/0.5.0/SHA256SUMS)
 python3 -m zipfile -e "$tmp/dist/dynamicdesktops-0.5.0.kwinscript" "$tmp/owner"
+export QT_QUICK_BACKEND=software
 tests/bridge/build
 failed=0
 run() {

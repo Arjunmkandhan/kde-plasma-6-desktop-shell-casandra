@@ -196,8 +196,8 @@ Rectangle {
                                     }
                                 }
                                 Item { Layout.fillWidth: true }
-                                Chip { text: "↑"; width: 32; enabled: widget.pos>0; hint: qsTr("Move earlier"); onClicked: root.relocate(widget.modelData,widget.zone,-1) }
-                                Chip { text: "↓"; width: 32; enabled: widget.pos<root.cfg[widget.zone].length-1; hint: qsTr("Move later"); onClicked: root.relocate(widget.modelData,widget.zone,1) }
+                                Chip { text: "↑"; Layout.preferredWidth: 32; enabled: widget.pos>0; hint: qsTr("Move earlier"); onClicked: root.relocate(widget.modelData,widget.zone,-1) }
+                                Chip { text: "↓"; Layout.preferredWidth: 32; enabled: widget.pos<root.cfg[widget.zone].length-1; hint: qsTr("Move later"); onClicked: root.relocate(widget.modelData,widget.zone,1) }
                             }
                             Description {
                                 text: "Position " + (widget.pos+1) + (widget.modelData==="tray" ? "   ·   " + shell.trayState : "")

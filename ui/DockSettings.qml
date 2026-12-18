@@ -68,8 +68,8 @@ Card {
             RowLayout {
                 Description { text: group.modelData.name+(group.modelData.windows.length?" · "+group.modelData.windows.length:"") }
                 Chip { text: "Open"; visible: group.modelData.launchable; onClicked: shell.dock.launch(group.modelData.id,"") }
-                Chip { text: "↑"; hint: "Move earlier"; width: 28; visible: group.modelData.pinned && group.index>0; onClicked: dockCard.movePin(group.index,-1) }
-                Chip { text: "↓"; hint: "Move later"; width: 28; visible: group.modelData.pinned && group.index+1<editor.cfg.pins.length; onClicked: dockCard.movePin(group.index,1) }
+                Chip { text: "↑"; hint: "Move earlier"; Layout.preferredWidth: 28; visible: group.modelData.pinned && group.index>0; onClicked: dockCard.movePin(group.index,-1) }
+                Chip { text: "↓"; hint: "Move later"; Layout.preferredWidth: 28; visible: group.modelData.pinned && group.index+1<editor.cfg.pins.length; onClicked: dockCard.movePin(group.index,1) }
                 Chip {
                     visible: group.modelData.launchable || group.modelData.pinned
                     text: group.modelData.pinned?"Unpin":"Pin"

@@ -16,6 +16,11 @@ if test -n "${CASANDRA_TEST_OWNER_DIR:-}"; then
     client=$(realpath "${CASANDRA_TEST_BUILD:-build}/window-test")
     test -x "$client"
     printf '[Desktop Entry]\nType=Application\nName=Window test\nExec="%s" --client\nActions=Another;\nX-KDE-Wayland-Interfaces=org_kde_plasma_window_management\n\n[Desktop Action Another]\nName=Another window\nExec="%s" --client\n' "$client" "$client" >"$XDG_DATA_HOME/applications/window-test.desktop"
+    # Minimal virtual sessions do not ship the Plasma menu. Let KService
+    # discover the requesting test desktop file in its own XDG data tree.
+    mkdir -p "$XDG_CONFIG_HOME/menus"
+    printf '%s\n' '<Menu><Name>Applications</Name><DefaultAppDirs/><Include><All/></Include></Menu>' >"$XDG_CONFIG_HOME/menus/applications.menu"
+    unset XDG_MENU_PREFIX
     outputs=2
 fi
 export outputs
@@ -29,7 +34,7 @@ export WAYLAND_DISPLAY=test-casandra
 for i in {1..100}; do
     if busctl --user --timeout=1 get-property org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager count >/dev/null 2>&1; then
         export QT_QPA_PLATFORM=wayland
-        "$@"
+        "$@" || { rc=$?; tail -40 "$HOME/kwin.log" >&2; exit "$rc"; }
         exit
     fi
     kill -0 "$compositor" 2>/dev/null || break

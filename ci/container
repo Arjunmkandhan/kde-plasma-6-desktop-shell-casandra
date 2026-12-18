@@ -8,12 +8,14 @@ cd source
 git config --global --add safe.directory /owner
 case "$1" in
   full|reduced)
-    ci/native "$1"
+    failed=0
+    ci/native "$1" || failed=1
     if [[ $1 == full ]]; then
-        ci/bridge
-        ci/services
-        ci/wayland /owner
+        ci/bridge || failed=1
+        ci/services || failed=1
+        ci/wayland /owner || failed=1
     fi
+    exit "$failed"
     ;;
   packaging)
     gitleaks detect --redact --no-git --no-banner --source .

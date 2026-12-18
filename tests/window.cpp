@@ -60,7 +60,7 @@ int main(int argc, char **argv) {
         dock.configure(true, {"window-test"});
         CHECK(QTest::qWaitFor([&] { return !dock.search("Window test").isEmpty(); }, 4000));
         for (auto action : QStringList{"", "Another"}) {
-            dock.launch("window-test", action);
+            CHECK(dock.launch("window-test", action));
             CHECK(QTest::qWaitFor([&] { return f.list().size() == 1; }, 8000));
             auto key = f.list().first().toMap()["id"].toString();
             CHECK(f.act(key, "close"));
